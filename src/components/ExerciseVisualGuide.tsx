@@ -1,7 +1,147 @@
 'use client';
 
-import React from 'react';
-import { ShieldCheck, Info, CheckCircle2 } from 'lucide-react';
+import React, { useState } from 'react';
+import {
+  Play,
+  Video,
+  Activity,
+  ShieldCheck,
+  AlertTriangle,
+  Compass,
+  CheckCircle2,
+  Maximize2,
+  ExternalLink,
+  Flame,
+  Layers,
+  Sparkles
+} from 'lucide-react';
+
+export interface ExerciseGuideData {
+  youtubeId: string;
+  targetMuscles: string[];
+  safeAngleLabel: string;
+  safeAngleDegrees?: number;
+  weightBearingNotice?: string;
+  keyDoctorCues: {
+    correctForm: string;
+    commonMistake: string;
+    targetSensation: string;
+  };
+}
+
+const EXERCISE_CLINICAL_DATA: Record<string, ExerciseGuideData> = {
+  'ex-ankle-pumps': {
+    youtubeId: '-twMbBmHwso',
+    targetMuscles: ['Cơ bắp chuối (Gastrocnemius)', 'Cơ dép (Soleus)', 'Cổ chân'],
+    safeAngleLabel: 'Biên độ tự do 0°–45°',
+    safeAngleDegrees: 45,
+    keyDoctorCues: {
+      correctForm: 'Kéo mũi chân hướng về phía đầu hết cỡ giữ 3 giây, sau đó duỗi thẳng mũi chân về trước 3 giây.',
+      commonMistake: 'Xoay cổ chân vòng tròn quá sớm hoặc gồng cứng đầu gối.',
+      targetSensation: 'Cảm giác bắp chân co thắt nhịp nhàng, tuần hoàn máu lưu thông ấm dần chi dưới.',
+    },
+  },
+  'ex-quad-sets': {
+    youtubeId: 'au62CidApd0',
+    targetMuscles: ['Cơ rộng trong (VMO)', 'Cơ tứ đầu đùi (Quadriceps)'],
+    safeAngleLabel: 'Duỗi thẳng 0° tuyệt đối',
+    safeAngleDegrees: 0,
+    keyDoctorCues: {
+      correctForm: 'Đặt khăn cuộn nhỏ dưới khoeo. Gồng cứng đùi trước, ấn mạnh gối xuống giường, cảm nhận xương bánh chè kéo lên.',
+      commonMistake: 'Nín thở khi gồng cơ, hoặc dùng cơ mông thay vì siết đùi trước.',
+      targetSensation: 'Cơ đùi trước căng cứng như khối đá trong suốt 10 giây giữ.',
+    },
+  },
+  'ex-heel-props': {
+    youtubeId: '0bK5iXy1tqE',
+    targetMuscles: ['Bao khớp sau', 'Mảnh ghép dây chằng ACL (Duỗi 0°)'],
+    safeAngleLabel: 'Duỗi thẳng 0° (Trọng lực tự do)',
+    safeAngleDegrees: 0,
+    keyDoctorCues: {
+      correctForm: 'Kê khăn cuộn hoặc gối dưới gót chân. Để khớp gối tự do võng xuống dưới tác động của trọng lực.',
+      commonMistake: 'Chèn gối đệm dưới khoeo chân (làm gối bị co rút gập vĩnh viễn).',
+      targetSensation: 'Căng tức nhẹ vừa phải ở khoeo chân sau. Thư giãn hoàn toàn bắp đùi.',
+    },
+  },
+  'ex-heel-slides': {
+    youtubeId: 'dGMX3eWb30g',
+    targetMuscles: ['Cơ gân khoeo (Hamstrings)', 'Bao khớp gối'],
+    safeAngleLabel: 'Khâu sụn: ≤ 90° | ACL: ≤ 110°',
+    safeAngleDegrees: 90,
+    keyDoctorCues: {
+      correctForm: 'Gót chân luôn chạm mặt giường khi trượt kéo về phía mông. Dùng khăn vải trợ lực nếu cần.',
+      commonMistake: 'Nhấc bàn chân lên khỏi giường khi gập, hoặc ép gối gập quá góc an toàn chỉ định.',
+      targetSensation: 'Căng giãn căng tức có kiểm soát phía trước gối, không có cảm giác nhói sắc.',
+    },
+  },
+  'ex-slr': {
+    youtubeId: 'Cv03_dqicsA',
+    targetMuscles: ['Cơ thẳng đùi (Rectus Femoris)', 'Cơ thắt lưng chậu'],
+    safeAngleLabel: 'Nâng 30°–45° • Khóa thẳng gối 0°',
+    safeAngleDegrees: 35,
+    keyDoctorCues: {
+      correctForm: 'Gồng cơ tứ đầu khóa gối thẳng tuyệt đối 0° trước khi nhấc chân lên cách giường 30cm.',
+      commonMistake: 'Gối bị cong võng (Extension Lag) khi nhấc chân lên khỏi giường.',
+      targetSensation: 'Mỏi bắp đùi trước và vùng bẹn, khớp gối được giữ thẳng tắp như chiếc thước kẻ.',
+    },
+  },
+  'ex-seated-flexion': {
+    youtubeId: 'oW2Z2GuhsYc',
+    targetMuscles: ['Biên độ gập gối thụ động (Passive ROM)'],
+    safeAngleLabel: 'Thõng chân tự nhiên mép giường',
+    safeAngleDegrees: 90,
+    keyDoctorCues: {
+      correctForm: 'Ngồi sát mép giường/bàn cao, dùng chân lành đỡ dưới cổ chân phẫu thuật để hạ dần cẳng chân xuống.',
+      commonMistake: 'Dùng lực chân mổ để co giật hoặc gập đột ngột.',
+      targetSensation: 'Khớp gối trơn tru gập dần theo trọng lực, thư giãn hoàn toàn nhóm cơ đùi.',
+    },
+  },
+  'ex-calf-raises': {
+    youtubeId: 'q_hT_n1PjD4',
+    targetMuscles: ['Cơ tam đầu cẳng chân (Bắp chuối & Gân gót Achilles)'],
+    safeAngleLabel: 'Tì đè theo tiến độ tuần mổ',
+    safeAngleDegrees: 30,
+    keyDoctorCues: {
+      correctForm: 'Hai tay vịn nhẹ mép bàn giữ thăng bằng. Nhón đều cả 2 gót chân lên cao nhất có thể, giữ 2-3s rồi hạ chậm.',
+      commonMistake: 'Dồn toàn bộ trọng lượng cơ thể sang chân lành, chân phẫu thuật nhón hờ.',
+      targetSensation: 'Bắp chuối hai bên siết chặt đều, cổ chân vững vàng.',
+    },
+  },
+  'ex-mini-squats': {
+    youtubeId: 'r_oQk0v7Y-0',
+    targetMuscles: ['Cơ đùi trước & Cơ mông (Co cơ bảo vệ ACL)'],
+    safeAngleLabel: 'Góc gập 30°–45° an toàn',
+    safeAngleDegrees: 45,
+    keyDoctorCues: {
+      correctForm: 'Lưng tựa sát vào tường, hai chân rộng bằng vai, trượt lưng xuống từ từ đến góc gối 30°–45° rồi đẩy lên.',
+      commonMistake: 'Đầu gối vượt quá mũi chân hoặc hai đầu gối chụm vào nhau (Knee Valgus).',
+      targetSensation: 'Căng cơ đùi trước và cơ mông, khớp gối không có cảm giác cọ xát xương.',
+    },
+  },
+  'ex-glute-bridge': {
+    youtubeId: 'XLXGydU5DdU',
+    targetMuscles: ['Cơ mông lớn (Gluteus Maximus)', 'Chuỗi cơ sau'],
+    safeAngleLabel: 'Nâng hông thẳng hàng vai - gối',
+    safeAngleDegrees: 0,
+    keyDoctorCues: {
+      correctForm: 'Nằm co gối, ấn gót chân xuống sàn nâng xương chậu lên cao tạo thành đường thẳng từ vai đến gối.',
+      commonMistake: 'Võng lưng dưới quá mức thay vì dùng cơ mông để nâng.',
+      targetSensation: 'Cơ mông siết chặt cứng ở đỉnh động tác trong 3-5 giây.',
+    },
+  },
+};
+
+const DEFAULT_GUIDE_DATA: ExerciseGuideData = {
+  youtubeId: 'au62CidApd0',
+  targetMuscles: ['Cơ tứ đầu đùi', 'Ổn định khớp gối'],
+  safeAngleLabel: 'Biên độ theo giai đoạn phẫu thuật',
+  safeAngleDegrees: 90,
+  keyDoctorCues: {
+    correctForm: 'Thực hiện động tác chậm rãi, kiểm soát từng nhịp co và duỗi cơ.',
+    commonMistake: 'Vội vàng tập nhanh hoặc ráng sức quá ngưỡng đau cho phép.',
+    targetSensation: 'Mỏi cơ vừa phải, không xuất hiện cơn đau buốt nhói tại khớp.',
+  },
+};
 
 interface ExerciseVisualGuideProps {
   exerciseId: string;
@@ -14,229 +154,175 @@ export default function ExerciseVisualGuide({
   exerciseName,
   activePhase = 'IDLE',
 }: ExerciseVisualGuideProps) {
+  const [tab, setTab] = useState<'video' | 'hud'>('video');
+  const [isPlaying, setIsPlaying] = useState<boolean>(false);
+
+  const guide = EXERCISE_CLINICAL_DATA[exerciseId] || DEFAULT_GUIDE_DATA;
   const isHold = activePhase === 'HOLD';
 
-  const renderVisualIllustration = () => {
-    switch (exerciseId) {
-      case 'ex-ankle-pumps':
-        return (
-          <svg viewBox="0 0 320 160" className="w-full h-full">
-            {/* Bed line */}
-            <line x1="20" y1="130" x2="300" y2="130" stroke="#334155" strokeWidth="3" strokeDasharray="4 4" />
-            {/* Pillow under ankle */}
-            <ellipse cx="230" cy="122" rx="22" ry="10" fill="#1E293B" stroke="#475569" strokeWidth="2" />
-            {/* Leg & Thigh */}
-            <path d="M 50 115 Q 120 112 180 115 T 230 116" fill="none" stroke="#94A3B8" strokeWidth="8" strokeLinecap="round" />
-            {/* Foot (animated flex / point) */}
-            <g className={isHold ? 'animate-bounce' : ''}>
-              <path d="M 230 116 L 255 90 L 268 95" fill="none" stroke="#34D399" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
-              {/* Motion arrows */}
-              <path d="M 260 80 Q 275 95 265 110" fill="none" stroke="#38BDF8" strokeWidth="2" strokeDasharray="3 3" />
-              <polyline points="262,76 260,82 266,84" fill="none" stroke="#38BDF8" strokeWidth="2" />
-            </g>
-            {/* Muscle highlight (Calf) */}
-            <ellipse cx="170" cy="120" rx="25" ry="6" fill={isHold ? 'rgba(52, 211, 153, 0.4)' : 'rgba(56, 189, 248, 0.2)'} className={isHold ? 'animate-pulse' : ''} />
-            <text x="170" y="146" textAnchor="middle" fill="#94A3B8" fontSize="10" fontWeight="500">
-              Cơ bắp chuối (Gập duỗi liên tục)
-            </text>
-          </svg>
-        );
-
-      case 'ex-quad-sets':
-        return (
-          <svg viewBox="0 0 320 160" className="w-full h-full">
-            {/* Bed */}
-            <line x1="20" y1="130" x2="300" y2="130" stroke="#334155" strokeWidth="3" />
-            {/* Rolled towel under knee */}
-            <circle cx="160" cy="122" r="8" fill="#38BDF8" stroke="#0284C7" strokeWidth="2" />
-            <text x="160" y="145" textAnchor="middle" fill="#64748B" fontSize="9">Cuộn khăn nhỏ</text>
-            {/* Leg lying flat */}
-            <path d="M 40 100 L 90 115 L 160 114 L 260 126" fill="none" stroke="#94A3B8" strokeWidth="8" strokeLinecap="round" />
-            {/* Quadriceps glowing highlight */}
-            <path
-              d="M 90 110 Q 125 95 155 110"
-              fill="none"
-              stroke={isHold ? '#34D399' : '#10B981'}
-              strokeWidth={isHold ? 12 : 7}
-              strokeLinecap="round"
-              className={isHold ? 'animate-pulse' : ''}
-            />
-            {/* Force vector pushing down */}
-            {isHold && (
-              <g className="animate-pulse">
-                <line x1="160" y1="90" x2="160" y2="110" stroke="#F59E0B" strokeWidth="3" markerEnd="url(#arrow)" />
-                <polygon points="160,114 156,104 164,104" fill="#F59E0B" />
-                <text x="160" y="82" textAnchor="middle" fill="#FBBF24" fontSize="10" fontWeight="bold">Ấn gối xuống</text>
-              </g>
-            )}
-            <text x="120" y="85" textAnchor="middle" fill="#34D399" fontSize="10" fontWeight="bold">Gồng cơ tứ đầu</text>
-          </svg>
-        );
-
-      case 'ex-heel-props':
-        return (
-          <svg viewBox="0 0 320 160" className="w-full h-full">
-            {/* Bed */}
-            <line x1="20" y1="130" x2="300" y2="130" stroke="#334155" strokeWidth="3" />
-            {/* High prop under heel */}
-            <rect x="230" y="95" width="35" height="35" rx="6" fill="#1E293B" stroke="#38BDF8" strokeWidth="2" />
-            {/* Extended knee sagging down */}
-            <path d="M 40 110 L 150 118 L 245 95" fill="none" stroke="#94A3B8" strokeWidth="8" strokeLinecap="round" />
-            {/* Knee target: 0 degree full extension */}
-            <circle cx="150" cy="118" r="6" fill="#34D399" />
-            {/* Downward Gravity arrow */}
-            <line x1="150" y1="80" x2="150" y2="108" stroke="#34D399" strokeWidth="2.5" />
-            <polygon points="150,112 146,102 154,102" fill="#34D399" />
-            <text x="150" y="74" textAnchor="middle" fill="#34D399" fontSize="11" fontWeight="bold">Mục tiêu: Duỗi thẳng 0°</text>
-            <text x="247" y="85" textAnchor="middle" fill="#94A3B8" fontSize="9">Kê cao gót</text>
-          </svg>
-        );
-
-      case 'ex-heel-slides':
-        return (
-          <svg viewBox="0 0 320 160" className="w-full h-full">
-            {/* Bed */}
-            <line x1="20" y1="130" x2="300" y2="130" stroke="#334155" strokeWidth="3" />
-            {/* Torso */}
-            <line x1="40" y1="110" x2="90" y2="128" stroke="#64748B" strokeWidth="8" strokeLinecap="round" />
-            {/* Bent knee slide */}
-            <path d="M 90 128 L 155 70 L 210 128" fill="none" stroke="#34D399" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
-            {/* Flexion Angle Arc */}
-            <path d="M 175 88 A 25 25 0 0 1 185 108" fill="none" stroke="#F59E0B" strokeWidth="2" strokeDasharray="2 2" />
-            <text x="205" y="96" fill="#FBBF24" fontSize="11" fontWeight="bold">Góc ≤ 90°</text>
-            {/* Slide motion arrow */}
-            <line x1="250" y1="120" x2="220" y2="120" stroke="#38BDF8" strokeWidth="2" />
-            <polygon points="216,120 224,116 224,124" fill="#38BDF8" />
-            <text x="245" y="112" textAnchor="middle" fill="#38BDF8" fontSize="9">Trượt gót về mông</text>
-          </svg>
-        );
-
-      case 'ex-slr':
-        return (
-          <svg viewBox="0 0 320 160" className="w-full h-full">
-            {/* Bed */}
-            <line x1="20" y1="130" x2="300" y2="130" stroke="#334155" strokeWidth="3" />
-            {/* Torso lying down */}
-            <line x1="30" y1="125" x2="80" y2="128" stroke="#64748B" strokeWidth="8" strokeLinecap="round" />
-            {/* Straight leg raised 30 degrees */}
-            <line x1="80" y1="128" x2="240" y2="60" stroke="#34D399" strokeWidth="8" strokeLinecap="round" />
-            {/* Lock knee marker */}
-            <circle cx="160" cy="94" r="5" fill="#FFFFFF" stroke="#10B981" strokeWidth="2" />
-            {/* Quad active glow */}
-            <line x1="105" y1="116" x2="155" y2="95" stroke="#F59E0B" strokeWidth="5" strokeLinecap="round" className={isHold ? 'animate-pulse' : ''} />
-            {/* Elevation indicator */}
-            <line x1="250" y1="128" x2="250" y2="65" stroke="#38BDF8" strokeWidth="1.5" strokeDasharray="3 3" />
-            <text x="260" y="98" fill="#38BDF8" fontSize="10">30–45 cm</text>
-            <text x="160" y="50" textAnchor="middle" fill="#34D399" fontSize="11" fontWeight="bold">Khóa thẳng gối 0° khi nâng</text>
-          </svg>
-        );
-
-      case 'ex-seated-flexion':
-        return (
-          <svg viewBox="0 0 320 160" className="w-full h-full">
-            {/* Bed / Chair edge */}
-            <polyline points="30,105 130,105 130,150" fill="none" stroke="#475569" strokeWidth="4" />
-            {/* Thigh on bed */}
-            <line x1="60" y1="100" x2="135" y2="100" stroke="#94A3B8" strokeWidth="8" strokeLinecap="round" />
-            {/* Lower leg dangling down naturally */}
-            <line x1="135" y1="100" x2="135" y2="145" stroke="#34D399" strokeWidth="8" strokeLinecap="round" />
-            {/* Gravity swing arc */}
-            <path d="M 135 125 A 20 20 0 0 1 150 135" fill="none" stroke="#38BDF8" strokeWidth="2" strokeDasharray="2 2" />
-            <text x="180" y="115" fill="#34D399" fontSize="11" fontWeight="bold">Gập thụ động tự nhiên</text>
-            <text x="180" y="132" fill="#94A3B8" fontSize="9">Thõng chân mép giường</text>
-          </svg>
-        );
-
-      case 'ex-calf-raises':
-        return (
-          <svg viewBox="0 0 320 160" className="w-full h-full">
-            {/* Floor */}
-            <line x1="20" y1="140" x2="300" y2="140" stroke="#334155" strokeWidth="3" />
-            {/* Standing body and elevated heels */}
-            <line x1="160" y1="40" x2="160" y2="100" stroke="#94A3B8" strokeWidth="8" strokeLinecap="round" />
-            {/* Calves up on toes */}
-            <line x1="160" y1="100" x2="160" y2="132" stroke="#34D399" strokeWidth="7" strokeLinecap="round" />
-            {/* Heels lifted off floor */}
-            <polygon points="152,132 168,132 160,124" fill="#F59E0B" />
-            {/* Upward arrows */}
-            <line x1="135" y1="130" x2="135" y2="105" stroke="#38BDF8" strokeWidth="2" />
-            <polygon points="135,100 131,108 139,108" fill="#38BDF8" />
-            <text x="135" y="90" textAnchor="middle" fill="#38BDF8" fontSize="10" fontWeight="bold">Nhón gót</text>
-            <text x="210" y="105" fill="#34D399" fontSize="11" fontWeight="bold">Siết bắp chuối 3s</text>
-          </svg>
-        );
-
-      case 'ex-mini-squats':
-        return (
-          <svg viewBox="0 0 320 160" className="w-full h-full">
-            {/* Wall */}
-            <line x1="70" y1="20" x2="70" y2="150" stroke="#334155" strokeWidth="4" />
-            {/* Floor */}
-            <line x1="20" y1="145" x2="300" y2="145" stroke="#334155" strokeWidth="3" />
-            {/* Back sliding down wall */}
-            <line x1="75" y1="50" x2="75" y2="90" stroke="#94A3B8" strokeWidth="8" strokeLinecap="round" />
-            {/* Thigh 30-45 deg flexion */}
-            <line x1="75" y1="90" x2="125" y2="110" stroke="#34D399" strokeWidth="8" strokeLinecap="round" />
-            {/* Shin to floor */}
-            <line x1="125" y1="110" x2="125" y2="145" stroke="#94A3B8" strokeWidth="8" strokeLinecap="round" />
-            {/* Safe Squat Arc */}
-            <text x="160" y="90" fill="#34D399" fontSize="11" fontWeight="bold">Góc gối 30°–45°</text>
-            <text x="160" y="108" fill="#F59E0B" fontSize="9">Đầu gối không vượt quá mũi chân</text>
-          </svg>
-        );
-
-      case 'ex-glute-bridge':
-        return (
-          <svg viewBox="0 0 320 160" className="w-full h-full">
-            {/* Floor */}
-            <line x1="20" y1="135" x2="300" y2="135" stroke="#334155" strokeWidth="3" />
-            {/* Upper back on floor */}
-            <line x1="50" y1="130" x2="90" y2="120" stroke="#64748B" strokeWidth="8" strokeLinecap="round" />
-            {/* Elevated pelvis & thighs in straight bridge */}
-            <line x1="90" y1="120" x2="180" y2="75" stroke="#34D399" strokeWidth="8" strokeLinecap="round" />
-            {/* Lower leg down to floor */}
-            <line x1="180" y1="75" x2="205" y2="135" stroke="#94A3B8" strokeWidth="8" strokeLinecap="round" />
-            {/* Glute highlight */}
-            <circle cx="120" cy="105" r="12" fill={isHold ? 'rgba(52,211,153,0.5)' : 'rgba(245,158,11,0.3)'} className={isHold ? 'animate-pulse' : ''} />
-            <text x="120" y="60" textAnchor="middle" fill="#34D399" fontSize="11" fontWeight="bold">Siết mông & Nâng hông cao</text>
-            <text x="120" y="74" textAnchor="middle" fill="#94A3B8" fontSize="9">Thẳng hàng vai - hông - gối</text>
-          </svg>
-        );
-
-      default:
-        return (
-          <svg viewBox="0 0 320 160" className="w-full h-full">
-            {/* Default rehab posture */}
-            <line x1="20" y1="130" x2="300" y2="130" stroke="#334155" strokeWidth="3" />
-            <path d="M 60 115 Q 140 100 240 120" fill="none" stroke="#34D399" strokeWidth="8" strokeLinecap="round" />
-            <circle cx="150" cy="108" r="8" fill="#38BDF8" className="animate-pulse" />
-            <text x="160" y="80" textAnchor="middle" fill="#34D399" fontSize="12" fontWeight="bold">
-              {exerciseName || 'Phục hồi chức năng gối'}
-            </text>
-            <text x="160" y="100" textAnchor="middle" fill="#94A3B8" fontSize="10">
-              Thực hiện đúng biên độ & kiểm soát nhịp thở
-            </text>
-          </svg>
-        );
-    }
-  };
-
   return (
-    <div className="w-full bg-[#11131A] border border-white/[0.08] rounded-2xl p-3 flex flex-col items-center justify-center relative overflow-hidden">
-      {/* Background glow for Hold state */}
-      {isHold && (
-        <div className="absolute inset-0 bg-emerald-500/[0.06] animate-pulse pointer-events-none" />
-      )}
+    <div className="w-full bg-[#12141C] border border-white/[0.08] rounded-3xl overflow-hidden shadow-2xl flex flex-col text-left">
+      {/* Top Segmented Header */}
+      <div className="p-3 bg-[#181B26] border-b border-white/[0.06] flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 p-1 bg-[#0F1017] border border-white/[0.08] rounded-2xl text-xs">
+          <button
+            type="button"
+            onClick={() => setTab('video')}
+            className={`py-1 px-3 rounded-xl font-medium transition flex items-center gap-1.5 ${
+              tab === 'video'
+                ? 'bg-white text-slate-950 font-semibold shadow-sm'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            <Video className="w-3.5 h-3.5 text-emerald-600" />
+            <span>Video Bác sĩ thực tế</span>
+          </button>
 
-      {/* Visual Canvas */}
-      <div className="w-full h-36 sm:h-40 flex items-center justify-center">
-        {renderVisualIllustration()}
+          <button
+            type="button"
+            onClick={() => setTab('hud')}
+            className={`py-1 px-3 rounded-xl font-medium transition flex items-center gap-1.5 ${
+              tab === 'hud'
+                ? 'bg-emerald-500 text-slate-950 font-semibold shadow-sm'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            <Activity className="w-3.5 h-3.5" />
+            <span>Bản đồ Cơ & Góc Y khoa</span>
+          </button>
+        </div>
+
+        <span className="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-full hidden sm:inline-block">
+          Chuẩn y khoa MOON / MGH
+        </span>
       </div>
 
-      {/* Safety Badge */}
-      <div className="mt-1 flex items-center gap-1.5 text-[10px] text-slate-400 font-light">
-        <CheckCircle2 className="w-3 h-3 text-emerald-400" />
-        <span>Mô phỏng giải phẫu chuẩn y khoa • Tải trọng an toàn</span>
+      {/* Main Visual Display */}
+      {tab === 'video' ? (
+        <div className="relative w-full aspect-video bg-black/90 flex items-center justify-center overflow-hidden group">
+          {isPlaying ? (
+            <iframe
+              src={`https://www.youtube-nocookie.com/embed/${guide.youtubeId}?autoplay=1&mute=1&loop=1&playlist=${guide.youtubeId}&controls=1&rel=0&modestbranding=1`}
+              title={exerciseName || 'Video hướng dẫn bài tập phục hồi ACL'}
+              className="w-full h-full border-0"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+            />
+          ) : (
+            <div className="relative w-full h-full flex flex-col items-center justify-center">
+              {/* High-res YouTube Thumbnail */}
+              <img
+                src={`https://img.youtube.com/vi/${guide.youtubeId}/hqdefault.jpg`}
+                alt={exerciseName || 'Video thumbnail'}
+                className="absolute inset-0 w-full h-full object-cover opacity-60 filter contrast-125 brightness-90 group-hover:scale-105 transition-transform duration-500"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#12141C] via-black/40 to-black/20" />
+
+              {/* Play Button */}
+              <button
+                type="button"
+                onClick={() => setIsPlaying(true)}
+                className="relative z-10 w-16 h-16 rounded-full bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 flex items-center justify-center shadow-[0_0_25px_rgba(52,211,153,0.6)] transition group-hover:scale-110"
+              >
+                <Play className="w-7 h-7 fill-current ml-1" />
+              </button>
+
+              <div className="relative z-10 mt-3 text-center px-4">
+                <span className="text-xs font-semibold text-white drop-shadow block">
+                  Bấm để xem video mẫu của Chuyên gia Vật lý Trị liệu
+                </span>
+                <span className="text-[10px] text-emerald-400 font-light mt-0.5 block">
+                  Tự động lặp lại • Không quảng cáo
+                </span>
+              </div>
+            </div>
+          )}
+        </div>
+      ) : (
+        /* Biomechanical HUD View */
+        <div className="p-4 space-y-3.5 bg-gradient-to-b from-[#141724] to-[#10121A]">
+          {/* Telemetry Row */}
+          <div className="grid grid-cols-2 gap-2.5">
+            {/* Target Muscle Box */}
+            <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/[0.08] space-y-1">
+              <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider flex items-center gap-1.5">
+                <Flame className="w-3.5 h-3.5 text-rose-400" />
+                Nhóm cơ mục tiêu
+              </span>
+              <div className="space-y-0.5">
+                {guide.targetMuscles.map((muscle, idx) => (
+                  <span
+                    key={idx}
+                    className={`text-xs font-semibold block ${
+                      idx === 0 ? 'text-emerald-300' : 'text-slate-300 font-normal'
+                    }`}
+                  >
+                    • {muscle}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {/* Safe Angle Box */}
+            <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/[0.08] space-y-1">
+              <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider flex items-center gap-1.5">
+                <Compass className="w-3.5 h-3.5 text-sky-400" />
+                Góc an toàn
+              </span>
+              <div className="text-xs font-bold text-white pt-1">
+                {guide.safeAngleLabel}
+              </div>
+              <div className="w-full bg-white/10 h-1.5 rounded-full overflow-hidden mt-1.5">
+                <div
+                  className="h-full bg-gradient-to-r from-emerald-400 to-sky-400 rounded-full"
+                  style={{
+                    width: `${Math.min(100, Math.max(15, (guide.safeAngleDegrees || 45) / 1.2))}%`,
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* 3 Clinical Doctor Cues */}
+          <div className="space-y-2 bg-[#181B26] border border-white/[0.06] rounded-2xl p-3.5 text-xs">
+            <div className="flex items-start gap-2.5 text-slate-300 leading-relaxed font-light">
+              <span className="text-emerald-400 font-bold shrink-0">✓ Form chuẩn:</span>
+              <span>{guide.keyDoctorCues.correctForm}</span>
+            </div>
+
+            <div className="flex items-start gap-2.5 text-amber-300/90 leading-relaxed font-light border-t border-white/[0.05] pt-2">
+              <span className="text-amber-400 font-bold shrink-0">⚠️ Cần tránh:</span>
+              <span>{guide.keyDoctorCues.commonMistake}</span>
+            </div>
+
+            <div className="flex items-start gap-2.5 text-sky-300/90 leading-relaxed font-light border-t border-white/[0.05] pt-2">
+              <span className="text-sky-400 font-bold shrink-0">💡 Cảm nhận:</span>
+              <span>{guide.keyDoctorCues.targetSensation}</span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Footer Info */}
+      <div className="px-4 py-2 bg-[#0E1017] border-t border-white/[0.05] flex items-center justify-between text-[10.5px] text-slate-400 font-light">
+        <span className="flex items-center gap-1.5">
+          <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+          Kiểm định phác đồ Chấn thương Chỉnh hình
+        </span>
+        <button
+          type="button"
+          onClick={() => {
+            if (tab === 'video') {
+              setIsPlaying(!isPlaying);
+            } else {
+              setTab('video');
+              setIsPlaying(true);
+            }
+          }}
+          className="text-emerald-400 hover:text-emerald-300 font-medium transition"
+        >
+          {isPlaying ? 'Tạm dừng video' : 'Mở xem video'}
+        </button>
       </div>
     </div>
   );

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Play, Pause, SkipForward, RotateCcw, Volume2, VolumeX, X, CheckCircle, AlertTriangle, ShieldCheck, Check } from 'lucide-react';
+import { Play, Pause, SkipForward, RotateCcw, Volume2, VolumeX, X, CheckCircle, AlertTriangle, ShieldCheck, Check, Video } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { Exercise } from '@/data/rehabProtocols';
 import ExerciseVisualGuide from '@/components/ExerciseVisualGuide';
@@ -388,8 +388,8 @@ export default function WorkoutPlayer({
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  <span>Mô phỏng tư thế</span>
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  <Video className="w-3.5 h-3.5" />
+                  <span>Video & Kỹ thuật</span>
                 </button>
               </div>
 
