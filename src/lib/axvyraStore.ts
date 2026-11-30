@@ -222,6 +222,12 @@ export class AxvyraStore {
     }
   }
 
+  static getAuthHeaders(): Record<string, string> {
+    if (typeof window === 'undefined') return {};
+    const token = localStorage.getItem('axvyra_auth_token');
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  }
+
   static async syncWithServer(userId?: string): Promise<RecoveryCase | null> {
     if (typeof window === 'undefined') return null;
     try {
@@ -229,7 +235,9 @@ export class AxvyraStore {
       const url = userId ? `/api/sync?userId=${encodeURIComponent(userId)}` : '/api/sync';
       if (!activeCase) {
         // Fetch from server if exists
-        const res = await fetch(url);
+        const res = await fetch(url, {
+          headers: { ...this.getAuthHeaders() },
+        });
         if (res.ok) {
           const json = await res.json();
           if (json.connected && json.data) {
@@ -248,7 +256,10 @@ export class AxvyraStore {
       if (userId || activeCase.userId) {
         fetch('/api/sync', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            ...this.getAuthHeaders(),
+          },
           body: JSON.stringify({ ...activeCase, userId: userId || activeCase.userId }),
         }).catch(() => {});
       }
@@ -274,7 +285,10 @@ export class AxvyraStore {
       // Sync to Neon in background
       fetch('/api/sync', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...this.getAuthHeaders(),
+        },
         body: JSON.stringify({ ...recoveryCase, userId: targetUserId }),
       }).catch(() => {});
     } catch (e) {
@@ -290,6 +304,7 @@ export class AxvyraStore {
       }
       localStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem('axvyra_auth_user');
+      localStorage.removeItem('axvyra_auth_token');
       localStorage.removeItem('axvyra_profile_completed');
       localStorage.removeItem('surgeryDate');
       localStorage.removeItem('surgeryType');

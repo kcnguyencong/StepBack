@@ -66,6 +66,8 @@ import OnboardingModal, { UserProfile } from '@/components/OnboardingModal';
 import SessionFeedbackModal from '@/components/SessionFeedbackModal';
 import AuthModal, { AuthUser } from '@/components/AuthModal';
 import RoadmapModal from '@/components/RoadmapModal';
+import ClinicalSafetyModal from '@/components/ClinicalSafetyModal';
+import ExerciseVisualGuide from '@/components/ExerciseVisualGuide';
 import { LogOut, LogIn, UserCheck } from 'lucide-react';
 
 type MainTab = 'home' | 'plan' | 'progress' | 'account';
@@ -188,6 +190,7 @@ export default function AxvyraApp() {
   const [showRoadmapModal, setShowRoadmapModal] = useState<boolean>(false);
   const [hasCompletedProfile, setHasCompletedProfile] = useState<boolean>(false);
   const [showRedFlags, setShowRedFlags] = useState<boolean>(false);
+  const [showClinicalSafetyModal, setShowClinicalSafetyModal] = useState<boolean>(false);
 
   // Authentication State
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
@@ -329,7 +332,7 @@ export default function AxvyraApp() {
     }
   }, []);
 
-  const handleAuthSuccess = (user: AuthUser, isNewUser: boolean = false) => {
+  const handleAuthSuccess = (user: AuthUser, isNewUser: boolean = false, token?: string) => {
     try {
       const rawName = user?.fullName || user?.email?.split('@')[0] || 'Bệnh nhân';
       const safeName = typeof rawName === 'string' && rawName.trim() ? rawName.trim() : 'Bệnh nhân';
@@ -341,6 +344,10 @@ export default function AxvyraApp() {
         provider: user?.provider || 'email',
         isVerified: true,
       };
+
+      if (token) {
+        try { localStorage.setItem('axvyra_auth_token', token); } catch {}
+      }
 
       setAuthUser(safeUser);
       setShowAuthModal(false);
@@ -389,7 +396,12 @@ export default function AxvyraApp() {
       }
 
       // Sync with user's remote case in Neon if available
-      fetch(`/api/sync?userId=${encodeURIComponent(safeUser.id)}`)
+      fetch(`/api/sync?userId=${encodeURIComponent(safeUser.id)}`, {
+        headers: {
+          ...AxvyraStore.getAuthHeaders(),
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+      })
         .then((res) => res.json())
         .then((syncData) => {
           if (syncData.connected && syncData.data) {
@@ -445,7 +457,10 @@ export default function AxvyraApp() {
     try {
       const res = await fetch('/api/auth/change-password', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...AxvyraStore.getAuthHeaders(),
+        },
         body: JSON.stringify({
           email: authUser?.email,
           oldPassword,
@@ -674,7 +689,10 @@ export default function AxvyraApp() {
     if (authUser?.id) {
       fetch('/api/sync', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...AxvyraStore.getAuthHeaders(),
+        },
         body: JSON.stringify({ ...updated, userId: authUser.id }),
       }).catch(() => {});
     }
@@ -1008,15 +1026,27 @@ export default function AxvyraApp() {
             </span>
           </div>
 
-          {!authUser && (
+          <div className="flex items-center gap-2">
             <button
-              onClick={() => setShowAuthModal(true)}
-              className="flex items-center gap-1.5 py-1.5 px-4 rounded-full bg-white hover:bg-slate-100 text-slate-950 text-xs font-medium transition shadow-lg shadow-white/5"
+              type="button"
+              onClick={() => setShowClinicalSafetyModal(true)}
+              title="Cảnh báo Báo động Đỏ & An toàn Y tế"
+              className="flex items-center gap-1.5 py-1.5 px-3 rounded-full bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 text-[11px] font-medium transition"
             >
-              <LogIn className="w-3.5 h-3.5" />
-              <span>Đăng nhập</span>
+              <ShieldAlert className="w-3.5 h-3.5 text-rose-400" />
+              <span className="hidden xs:inline">Báo động đỏ</span>
             </button>
-          )}
+
+            {!authUser && (
+              <button
+                onClick={() => setShowAuthModal(true)}
+                className="flex items-center gap-1.5 py-1.5 px-4 rounded-full bg-white hover:bg-slate-100 text-slate-950 text-xs font-medium transition shadow-lg shadow-white/5"
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                <span>Đăng nhập</span>
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Home Specific Headline: Clean & Direct */}
@@ -1499,33 +1529,19 @@ export default function AxvyraApp() {
                   </div>
                 </div>
 
-                {/* Red Flags / Emergency Warning Drawer */}
+                {/* Red Flags / Emergency Warning Button & Drawer */}
                 <div className="pt-1">
                   <button
                     type="button"
-                    onClick={() => setShowRedFlags(!showRedFlags)}
-                    className="w-full flex items-center justify-between text-left text-xs font-semibold text-slate-400 hover:text-rose-400 transition py-2 px-1"
+                    onClick={() => setShowClinicalSafetyModal(true)}
+                    className="w-full flex items-center justify-between text-left text-xs font-semibold text-rose-300 hover:text-white transition py-3 px-4 rounded-2xl bg-rose-500/10 hover:bg-rose-500/15 border border-rose-500/25"
                   >
-                    <span className="flex items-center gap-2 text-rose-400 font-bold">
-                      <AlertTriangle className="w-4 h-4 text-rose-400" />
-                      <span>Dấu hiệu bất thường cần liên hệ bác sĩ</span>
+                    <span className="flex items-center gap-2 font-medium">
+                      <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+                      <span>4 Dấu hiệu Báo động Đỏ Y tế & Quy trình khẩn cấp</span>
                     </span>
-                    {showRedFlags ? (
-                      <ChevronUp className="w-4 h-4 text-slate-400" />
-                    ) : (
-                      <ChevronDown className="w-4 h-4 text-slate-400" />
-                    )}
+                    <ChevronRight className="w-4 h-4 text-rose-400 shrink-0" />
                   </button>
-
-                  {showRedFlags && (
-                    <div className="mt-2 p-4 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-xs text-rose-300 space-y-1.5 animate-fade-in">
-                      <ul className="pl-4 list-disc space-y-1.5 leading-relaxed">
-                        {rehabStatus.redFlags.map((flag, idx) => (
-                          <li key={idx}>{flag}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
                 </div>
               </div>
             )}
@@ -1766,9 +1782,15 @@ export default function AxvyraApp() {
                         )}
                       </div>
 
-                      {/* Expanded Step-by-Step Instructions */}
+                      {/* Expanded Step-by-Step Instructions & Visual Anatomical Guide */}
                       {isExpanded && (
-                        <div className="pt-2 border-t border-white/[0.06] space-y-2.5 animate-fade-in">
+                        <div className="pt-2 border-t border-white/[0.06] space-y-3 animate-fade-in">
+                          {/* Visual Anatomical Posture Simulation */}
+                          <ExerciseVisualGuide
+                            exerciseId={item.id}
+                            exerciseName={item.vietnameseName || item.name}
+                          />
+
                           <div className="space-y-1.5">
                             <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
                               Các bước thực hiện chuẩn:
@@ -2379,6 +2401,12 @@ export default function AxvyraApp() {
         currentPhase={rehabStatus.phase.phase}
         surgeryDateStr={recoveryCase?.surgeryDate || new Date().toISOString()}
         surgeryType={rehabStatus.surgeryType}
+      />
+
+      {/* Clinical Safety & Medical Red Flags Modal */}
+      <ClinicalSafetyModal
+        isOpen={showClinicalSafetyModal}
+        onClose={() => setShowClinicalSafetyModal(false)}
       />
 
       {/* Auth Modal (Login / Register / Email OTP Verification) - Mandatory until logged in */}

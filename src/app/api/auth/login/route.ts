@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { executeNeonQuery, ensureNeonTables, getDatabaseUrl } from '@/lib/neonClient';
-import { verifyPassword, hashPassword } from '@/lib/authCrypto';
+import { verifyPassword, hashPassword, generateAuthToken } from '@/lib/authCrypto';
 
 export const dynamic = 'force-dynamic';
 
@@ -48,8 +48,10 @@ export async function POST(req: NextRequest) {
           );
         }
 
+        const token = generateAuthToken(u.id, u.email);
         return NextResponse.json({
           success: true,
+          token,
           user: {
             id: u.id,
             email: u.email,
@@ -67,11 +69,14 @@ export async function POST(req: NextRequest) {
     // Local development fallback if no DATABASE_URL
     const nameFromEmail = normalizedEmail.split('@')[0];
     const formattedName = nameFromEmail.charAt(0).toUpperCase() + nameFromEmail.slice(1);
+    const fallbackId = `usr-${Date.now()}`;
+    const token = generateAuthToken(fallbackId, normalizedEmail);
 
     return NextResponse.json({
       success: true,
+      token,
       user: {
-        id: `usr-${Date.now()}`,
+        id: fallbackId,
         email: normalizedEmail,
         fullName: formattedName,
         provider: 'email',

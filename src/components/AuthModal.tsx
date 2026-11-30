@@ -30,7 +30,7 @@ export interface AuthUser {
 interface AuthModalProps {
   isOpen: boolean;
   onClose?: () => void;
-  onAuthSuccess: (user: AuthUser, isNewUser?: boolean) => void;
+  onAuthSuccess: (user: AuthUser, isNewUser?: boolean, token?: string) => void;
   isMandatory?: boolean;
 }
 
@@ -168,13 +168,17 @@ export default function AuthModal({
         ? rawUser.fullName.trim()
         : (email.split('@')[0] || 'Bệnh nhân');
 
+      if (data?.token) {
+        try { localStorage.setItem('axvyra_auth_token', data.token); } catch {}
+      }
+
       onAuthSuccess({
         id: rawUser.id || `usr-${Date.now()}`,
         email: rawUser.email || email,
         fullName: safeFullName,
         provider: 'email',
         isVerified: true,
-      });
+      }, false, data?.token);
       onClose?.();
     } catch (err: any) {
       setErrorMsg(err.message || 'Đăng nhập không thành công.');
@@ -266,13 +270,17 @@ export default function AuthModal({
         ? rawUser.fullName.trim()
         : (email.split('@')[0] || 'Bệnh nhân');
 
+      if (data?.token) {
+        try { localStorage.setItem('axvyra_auth_token', data.token); } catch {}
+      }
+
       onAuthSuccess({
         id: rawUser.id || `usr-${Date.now()}`,
         email: rawUser.email || email,
         fullName: safeFullName,
         provider: 'email',
         isVerified: true,
-      }, true);
+      }, true, data?.token);
       onClose?.();
     } catch (err: any) {
       setErrorMsg(err.message || 'Xác thực OTP thất bại.');
@@ -421,6 +429,10 @@ export default function AuthModal({
         ? rawUser.fullName.trim()
         : (targetName || targetEmail.split('@')[0] || 'Bệnh nhân Google');
 
+      if (data?.token) {
+        try { localStorage.setItem('axvyra_auth_token', data.token); } catch {}
+      }
+
       onAuthSuccess({
         id: rawUser.id || `usr-g-${Date.now()}`,
         email: rawUser.email || targetEmail,
@@ -428,7 +440,7 @@ export default function AuthModal({
         avatarUrl: rawUser.avatarUrl || avatarUrl,
         provider: 'google',
         isVerified: true,
-      });
+      }, false, data?.token);
       onClose?.();
     } catch (err: any) {
       setErrorMsg(err.message || 'Đăng nhập Google thất bại, vui lòng thử lại.');

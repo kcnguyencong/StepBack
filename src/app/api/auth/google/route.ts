@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { executeNeonQuery, ensureNeonTables, getDatabaseUrl } from '@/lib/neonClient';
+import { generateAuthToken } from '@/lib/authCrypto';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,8 +32,10 @@ export async function POST(req: NextRequest) {
 
       if (existing.rows.length > 0) {
         const u = existing.rows[0];
+        const token = generateAuthToken(u.id, u.email);
         return NextResponse.json({
           success: true,
+          token,
           user: {
             id: u.id,
             email: u.email,
@@ -52,8 +55,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const token = generateAuthToken(userId, email);
+
     return NextResponse.json({
       success: true,
+      token,
       user: {
         id: userId,
         email,

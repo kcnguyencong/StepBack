@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { executeNeonQuery, ensureNeonTables, getDatabaseUrl } from '@/lib/neonClient';
 import { getStoredOtp, clearStoredOtp } from '@/lib/otpStore';
+import { generateAuthToken } from '@/lib/authCrypto';
 
 export const dynamic = 'force-dynamic';
 
@@ -44,8 +45,11 @@ export async function POST(req: NextRequest) {
 
     await clearStoredOtp(normalizedEmail);
 
+    const token = generateAuthToken(userId, normalizedEmail);
+
     return NextResponse.json({
       success: true,
+      token,
       user: {
         id: userId,
         email: normalizedEmail,

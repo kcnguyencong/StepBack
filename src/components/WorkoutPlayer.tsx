@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Play, Pause, SkipForward, RotateCcw, Volume2, VolumeX, X, CheckCircle, AlertTriangle, ShieldCheck, Check } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { Exercise } from '@/data/rehabProtocols';
+import ExerciseVisualGuide from '@/components/ExerciseVisualGuide';
 
 interface WorkoutPlayerProps {
   exercises: Exercise[];
@@ -34,6 +35,7 @@ export default function WorkoutPlayer({
   const [isActive, setIsActive] = useState(true);
   const [isMuted, setIsMuted] = useState(false);
   const [showExitConfirm, setShowExitConfirm] = useState(false);
+  const [viewMode, setViewMode] = useState<'timer' | 'guide'>('timer');
 
   // Audio Context Ref
   const audioCtxRef = useRef<AudioContext | null>(null);
@@ -363,54 +365,105 @@ export default function WorkoutPlayer({
       <div className="flex-1 flex flex-col items-center justify-center p-4 max-w-lg mx-auto w-full text-center">
         {workoutState !== 'FINISHED' ? (
           <>
-            {/* Status Pill */}
-            <div className={`px-4 py-1.5 rounded-full border text-xs font-bold tracking-wider mb-6 ${badge.color}`}>
-              {badge.text}
-            </div>
-
-            {/* Circular Timer Display */}
-            <div className="relative w-64 h-64 flex items-center justify-center my-2">
-              <svg className="w-full h-full -rotate-90 transform">
-                {/* Background Ring */}
-                <circle
-                  cx="128"
-                  cy="128"
-                  r="108"
-                  className="text-slate-800"
-                  strokeWidth="14"
-                  stroke="currentColor"
-                  fill="transparent"
-                />
-                {/* Progress Ring */}
-                <circle
-                  cx="128"
-                  cy="128"
-                  r="108"
-                  className={`transition-all duration-300 ease-linear ${
-                    workoutState === 'HOLD'
-                      ? 'text-emerald-500'
-                      : workoutState === 'PREPARE'
-                      ? 'text-amber-500'
-                      : 'text-sky-500'
+            {/* View Mode Segmented Control & Status Pill */}
+            <div className="flex items-center gap-2 mb-4">
+              <div className="flex items-center gap-1 p-1 bg-slate-900 border border-slate-800 rounded-full text-xs">
+                <button
+                  type="button"
+                  onClick={() => setViewMode('timer')}
+                  className={`py-1.5 px-3.5 rounded-full font-medium transition ${
+                    viewMode === 'timer'
+                      ? 'bg-white text-slate-950 font-semibold shadow-sm'
+                      : 'text-slate-400 hover:text-white'
                   }`}
-                  strokeWidth="14"
-                  strokeDasharray={2 * Math.PI * 108}
-                  strokeDashoffset={2 * Math.PI * 108 * (1 - progressPercent / 100)}
-                  strokeLinecap="round"
-                  stroke="currentColor"
-                  fill="transparent"
-                />
-              </svg>
+                >
+                  Bộ đếm nhịp
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('guide')}
+                  className={`py-1.5 px-3.5 rounded-full font-medium transition flex items-center gap-1.5 ${
+                    viewMode === 'guide'
+                      ? 'bg-emerald-500 text-slate-950 font-semibold shadow-sm'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <span>Mô phỏng tư thế</span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                </button>
+              </div>
 
-              <div className="absolute flex flex-col items-center justify-center">
-                <span className="text-6xl font-black tabular-nums tracking-tight text-white drop-shadow">
-                  {timeLeft}
-                </span>
-                <span className="text-xs uppercase font-semibold text-slate-400 mt-1">
-                  giây
-                </span>
+              {/* Status Pill */}
+              <div className={`px-3 py-1.5 rounded-full border text-[11px] font-bold tracking-wider ${badge.color}`}>
+                {badge.text}
               </div>
             </div>
+
+            {viewMode === 'guide' ? (
+              <div className="w-full max-w-sm my-2 space-y-3 animate-fade-in">
+                <ExerciseVisualGuide
+                  exerciseId={currentExercise.id}
+                  exerciseName={currentExercise.vietnameseName}
+                  activePhase={workoutState === 'HOLD' ? 'HOLD' : 'IDLE'}
+                />
+
+                {/* Floating mini timer while in guide mode */}
+                <div className="flex items-center justify-between p-3 rounded-2xl bg-slate-900 border border-slate-800">
+                  <div className="text-left">
+                    <span className="text-[10px] text-slate-400 uppercase font-semibold block">Đang chạy</span>
+                    <span className="text-xs font-semibold text-emerald-400">{badge.text}</span>
+                  </div>
+                  <div className="flex items-center gap-1 font-mono text-xl font-bold text-white">
+                    <span>{timeLeft}</span>
+                    <span className="text-xs text-slate-500 font-normal">giây</span>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              /* Circular Timer Display */
+              <div className="relative w-64 h-64 flex items-center justify-center my-2 animate-fade-in">
+                <svg className="w-full h-full -rotate-90 transform">
+                  {/* Background Ring */}
+                  <circle
+                    cx="128"
+                    cy="128"
+                    r="108"
+                    className="text-slate-800"
+                    strokeWidth="14"
+                    stroke="currentColor"
+                    fill="transparent"
+                  />
+                  {/* Progress Ring */}
+                  <circle
+                    cx="128"
+                    cy="128"
+                    r="108"
+                    className={`transition-all duration-300 ease-linear ${
+                      workoutState === 'HOLD'
+                        ? 'text-emerald-500'
+                        : workoutState === 'PREPARE'
+                        ? 'text-amber-500'
+                        : 'text-sky-500'
+                    }`}
+                    strokeWidth="14"
+                    strokeDasharray={2 * Math.PI * 108}
+                    strokeDashoffset={2 * Math.PI * 108 * (1 - progressPercent / 100)}
+                    strokeLinecap="round"
+                    stroke="currentColor"
+                    fill="transparent"
+                  />
+                </svg>
+
+                <div className="absolute flex flex-col items-center justify-center">
+                  <span className="text-6xl font-black tabular-nums tracking-tight text-white drop-shadow">
+                    {timeLeft}
+                  </span>
+                  <span className="text-xs uppercase font-semibold text-slate-400 mt-1">
+                    giây
+                  </span>
+                </div>
+              </div>
+            )}
 
             {/* Set & Rep Indicators */}
             <div className="grid grid-cols-2 gap-3 w-full max-w-xs mt-6 mb-4">

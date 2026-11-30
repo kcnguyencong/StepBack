@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { executeNeonQuery, ensureNeonTables, getDatabaseUrl } from '@/lib/neonClient';
 import { RecoveryCase } from '@/data/axvyraDomain';
+import { verifyAuthToken } from '@/lib/authCrypto';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,8 +13,17 @@ export async function GET(req: NextRequest) {
 
   await ensureNeonTables();
 
+  const authHeader = req.headers.get('authorization') || '';
+  const token = authHeader.replace(/^Bearer\s+/i, '').trim() || req.nextUrl.searchParams.get('token') || '';
+  const authPayload = verifyAuthToken(token);
+
   const userId = req.nextUrl.searchParams.get('userId');
   if (userId) {
+    // Strict clinical security: if token is present, ensure identity matches
+    if (token && (!authPayload || authPayload.userId !== userId)) {
+      return NextResponse.json({ error: 'Không có quyền truy cập hồ sơ bệnh án của bệnh nhân khác.' }, { status: 403 });
+    }
+
     const userCase = await executeNeonQuery(
       `SELECT data FROM recovery_cases WHERE user_id = $1 ORDER BY updated_at DESC LIMIT 1`,
       [userId]
@@ -51,6 +61,10 @@ export async function POST(req: NextRequest) {
 
   await ensureNeonTables();
 
+  const authHeader = req.headers.get('authorization') || '';
+  const token = authHeader.replace(/^Bearer\s+/i, '').trim();
+  const authPayload = verifyAuthToken(token);
+
   try {
     const body: RecoveryCase = await req.json();
     if (!body || !body.id) {
@@ -58,6 +72,11 @@ export async function POST(req: NextRequest) {
     }
 
     const userId = (body as any).userId || (body as any).user_id || null;
+
+    // Strict clinical security: if token is present, ensure user is not writing into another patient's records
+    if (userId && token && (!authPayload || authPayload.userId !== userId)) {
+      return NextResponse.json({ error: 'Không có quyền cập nhật hồ sơ bệnh án của bệnh nhân khác.' }, { status: 403 });
+    }
 
     // Upsert into recovery_cases
     await executeNeonQuery(

@@ -89,6 +89,7 @@ export default function OnboardingModal({
     initialProfile.surgeryType === 'ACL_MENISCUS_REPAIR' ? 90 : 110
   );
   const [rehabGoal, setRehabGoal] = useState<string>('Đi lại bình thường & Trở lại thể thao');
+  const [agreedDisclaimer, setAgreedDisclaimer] = useState<boolean>(true);
 
   if (!isOpen) return null;
 
@@ -596,6 +597,25 @@ export default function OnboardingModal({
                 </div>
               </div>
             )}
+
+            {/* Medical Disclaimer & Surgeon Agreement Checkbox */}
+            <div
+              onClick={() => setAgreedDisclaimer(!agreedDisclaimer)}
+              className="p-3 rounded-2xl bg-white/[0.03] border border-white/[0.08] hover:border-white/20 transition cursor-pointer flex items-start gap-2.5 text-xs select-none"
+            >
+              <div
+                className={`w-4 h-4 rounded-md mt-0.5 flex items-center justify-center border transition shrink-0 ${
+                  agreedDisclaimer
+                    ? 'bg-emerald-500 border-emerald-400 text-slate-950 font-bold'
+                    : 'border-white/30 bg-white/5'
+                }`}
+              >
+                {agreedDisclaimer && <Check className="w-3 h-3 stroke-[3]" />}
+              </div>
+              <p className="text-[11px] text-slate-300 leading-relaxed font-light">
+                Tôi xác nhận đã hiểu: AXVYRA là hệ thống hướng dẫn phục hồi theo phác đồ chuẩn quốc tế. Mọi chỉ định cá nhân hóa của <strong>Bác sĩ phẫu thuật điều trị của tôi</strong> luôn là ưu tiên tối cao.
+              </p>
+            </div>
           </div>
         )}
       </div>
@@ -621,7 +641,12 @@ export default function OnboardingModal({
 
             <button
               onClick={handleNext}
-              className="flex-1 py-3 px-6 bg-white hover:bg-slate-100 active:scale-[0.98] text-slate-950 font-medium rounded-full text-xs sm:text-sm transition shadow-xl flex items-center justify-center gap-1.5"
+              disabled={step === totalSteps && !agreedDisclaimer}
+              className={`flex-1 py-3 px-6 rounded-full text-xs sm:text-sm font-medium transition shadow-xl flex items-center justify-center gap-1.5 ${
+                step === totalSteps && !agreedDisclaimer
+                  ? 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                  : 'bg-white hover:bg-slate-100 active:scale-[0.98] text-slate-950'
+              }`}
             >
               <span>{step === totalSteps ? 'Xác nhận & Vào Hành trình' : 'Tiếp tục'}</span>
               <ChevronRight className="w-4 h-4" />
