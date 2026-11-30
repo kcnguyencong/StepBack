@@ -74,6 +74,8 @@ async function sendViaGmailSmtp(
           socket.write('DATA\r\n');
         } else if (step === 7 && code === 354) {
           step = 8;
+          const rawBase64 = Buffer.from(htmlContent).toString('base64');
+          const chunkedBase64 = rawBase64.match(/.{1,76}/g)?.join('\r\n') || rawBase64;
           const mime = [
             `From: "AXVYRA Medical" <${cleanUser}>`,
             `To: <${toEmail.trim()}>`,
@@ -82,7 +84,7 @@ async function sendViaGmailSmtp(
             'Content-Type: text/html; charset=UTF-8',
             'Content-Transfer-Encoding: base64',
             '',
-            Buffer.from(htmlContent).toString('base64'),
+            chunkedBase64,
             '',
             '.',
             '',
