@@ -18,6 +18,7 @@ import {
 
 export interface ExerciseGuideData {
   youtubeId: string;
+  sourceProvider: string;
   targetMuscles: string[];
   safeAngleLabel: string;
   safeAngleDegrees?: number;
@@ -31,8 +32,9 @@ export interface ExerciseGuideData {
 
 const EXERCISE_CLINICAL_DATA: Record<string, ExerciseGuideData> = {
   'ex-ankle-pumps': {
-    youtubeId: '-twMbBmHwso',
-    targetMuscles: ['Cơ bắp chuối (Gastrocnemius)', 'Cơ dép (Soleus)', 'Cổ chân'],
+    youtubeId: 'hh_fsJOpFjQ',
+    sourceProvider: 'NHS University Hospitals Plymouth Physiotherapy',
+    targetMuscles: ['Cơ bắp chuối (Gastrocnemius)', 'Cơ dép (Soleus)', 'Khớp cổ chân'],
     safeAngleLabel: 'Biên độ tự do 0°–45°',
     safeAngleDegrees: 45,
     keyDoctorCues: {
@@ -42,7 +44,8 @@ const EXERCISE_CLINICAL_DATA: Record<string, ExerciseGuideData> = {
     },
   },
   'ex-quad-sets': {
-    youtubeId: 'au62CidApd0',
+    youtubeId: '5TUK4uT2nnw',
+    sourceProvider: 'TSAOG Orthopaedics & Spine',
     targetMuscles: ['Cơ rộng trong (VMO)', 'Cơ tứ đầu đùi (Quadriceps)'],
     safeAngleLabel: 'Duỗi thẳng 0° tuyệt đối',
     safeAngleDegrees: 0,
@@ -53,7 +56,8 @@ const EXERCISE_CLINICAL_DATA: Record<string, ExerciseGuideData> = {
     },
   },
   'ex-heel-props': {
-    youtubeId: '0bK5iXy1tqE',
+    youtubeId: 'iYyZhcUNvI8',
+    sourceProvider: 'Athletes First Physio',
     targetMuscles: ['Bao khớp sau', 'Mảnh ghép dây chằng ACL (Duỗi 0°)'],
     safeAngleLabel: 'Duỗi thẳng 0° (Trọng lực tự do)',
     safeAngleDegrees: 0,
@@ -64,7 +68,8 @@ const EXERCISE_CLINICAL_DATA: Record<string, ExerciseGuideData> = {
     },
   },
   'ex-heel-slides': {
-    youtubeId: 'dGMX3eWb30g',
+    youtubeId: 'cQYAHuPB91o',
+    sourceProvider: 'Penn State Health',
     targetMuscles: ['Cơ gân khoeo (Hamstrings)', 'Bao khớp gối'],
     safeAngleLabel: 'Khâu sụn: ≤ 90° | ACL: ≤ 110°',
     safeAngleDegrees: 90,
@@ -75,7 +80,8 @@ const EXERCISE_CLINICAL_DATA: Record<string, ExerciseGuideData> = {
     },
   },
   'ex-slr': {
-    youtubeId: 'Cv03_dqicsA',
+    youtubeId: 'U4L_6JEv9Jg',
+    sourceProvider: 'Baptist Health',
     targetMuscles: ['Cơ thẳng đùi (Rectus Femoris)', 'Cơ thắt lưng chậu'],
     safeAngleLabel: 'Nâng 30°–45° • Khóa thẳng gối 0°',
     safeAngleDegrees: 35,
@@ -86,7 +92,8 @@ const EXERCISE_CLINICAL_DATA: Record<string, ExerciseGuideData> = {
     },
   },
   'ex-seated-flexion': {
-    youtubeId: 'oW2Z2GuhsYc',
+    youtubeId: 'OpFov55bKZo',
+    sourceProvider: 'Michigan Medicine',
     targetMuscles: ['Biên độ gập gối thụ động (Passive ROM)'],
     safeAngleLabel: 'Thõng chân tự nhiên mép giường',
     safeAngleDegrees: 90,
@@ -97,7 +104,8 @@ const EXERCISE_CLINICAL_DATA: Record<string, ExerciseGuideData> = {
     },
   },
   'ex-calf-raises': {
-    youtubeId: 'q_hT_n1PjD4',
+    youtubeId: 'k8ipHzKeAkQ',
+    sourceProvider: 'Children\'s Hospital Colorado',
     targetMuscles: ['Cơ tam đầu cẳng chân (Bắp chuối & Gân gót Achilles)'],
     safeAngleLabel: 'Tì đè theo tiến độ tuần mổ',
     safeAngleDegrees: 30,
@@ -108,7 +116,8 @@ const EXERCISE_CLINICAL_DATA: Record<string, ExerciseGuideData> = {
     },
   },
   'ex-mini-squats': {
-    youtubeId: 'r_oQk0v7Y-0',
+    youtubeId: 'l3m0A6Bmgmc',
+    sourceProvider: 'Potomac Valley Orthopaedic Associates',
     targetMuscles: ['Cơ đùi trước & Cơ mông (Co cơ bảo vệ ACL)'],
     safeAngleLabel: 'Góc gập 30°–45° an toàn',
     safeAngleDegrees: 45,
@@ -119,7 +128,8 @@ const EXERCISE_CLINICAL_DATA: Record<string, ExerciseGuideData> = {
     },
   },
   'ex-glute-bridge': {
-    youtubeId: 'XLXGydU5DdU',
+    youtubeId: 'PhTDzR0TpZs',
+    sourceProvider: 'Hinge Health Clinical Team',
     targetMuscles: ['Cơ mông lớn (Gluteus Maximus)', 'Chuỗi cơ sau'],
     safeAngleLabel: 'Nâng hông thẳng hàng vai - gối',
     safeAngleDegrees: 0,
@@ -129,10 +139,59 @@ const EXERCISE_CLINICAL_DATA: Record<string, ExerciseGuideData> = {
       targetSensation: 'Cơ mông siết chặt cứng ở đỉnh động tác trong 3-5 giây.',
     },
   },
+  'ex-single-leg-balance': {
+    youtubeId: '7SF7AYh2_Yw',
+    sourceProvider: 'Coury & Buehler Physical Therapy',
+    targetMuscles: ['Cảm thụ bản thể khớp gối (Proprioception)', 'Ổn định cổ chân'],
+    safeAngleLabel: 'Gối chùng nhẹ 5°–10°',
+    safeAngleDegrees: 10,
+    keyDoctorCues: {
+      correctForm: 'Đứng trụ trên chân phẫu thuật, gối hơi chùng nhẹ, mắt nhìn thẳng vào 1 điểm cố định phía trước.',
+      commonMistake: 'Khóa cứng khớp gối hoặc để hông bị lệch nghiêng sang một bên.',
+      targetSensation: 'Cơ bắp quanh cổ chân và gối vi điều chỉnh liên tục để giữ cơ thể đứng vững.',
+    },
+  },
+  'ex-step-ups': {
+    youtubeId: 'wfhXnLILqdk',
+    sourceProvider: 'Cornerstone Physiotherapy',
+    targetMuscles: ['Cơ tứ đầu đùi & Cơ mông (Concentric Strength)'],
+    safeAngleLabel: 'Bục thấp 10–15cm an toàn',
+    safeAngleDegrees: 45,
+    keyDoctorCues: {
+      correctForm: 'Đặt toàn bộ bàn chân lên bục, ấn gót đẩy thẳng người lên. Kiểm soát đầu gối không bị sụp vào trong.',
+      commonMistake: 'Dùng chân dưới nhún nhảy đẩy lên thay vì dùng lực chân trên bục kéo người lên.',
+      targetSensation: 'Cơ đùi trước và cơ mông chân trên bục phát lực mạnh mẽ và kiểm soát.',
+    },
+  },
+  'ex-straight-line-jogging': {
+    youtubeId: 'ANdO3IDbEJI',
+    sourceProvider: 'MickHughes. Physio (Knee Specialist)',
+    targetMuscles: ['Sức bền chi dưới & Hấp thụ xung lực (Phase 3+)'],
+    safeAngleLabel: 'Chạy đường thẳng phẳng, không đổi hướng',
+    safeAngleDegrees: 60,
+    keyDoctorCues: {
+      correctForm: 'Tiếp đất bằng nửa trước bàn chân nhẹ nhàng, bước chân ngắn, giữ thân người hơi đổ nhẹ về trước.',
+      commonMistake: 'Dậm gót chân mạnh xuống đất hoặc xoay chuyển hướng đột ngột.',
+      targetSensation: 'Nhịp chạy êm ái, hai chân tiếp đất cân bằng không khập khiễng.',
+    },
+  },
+  'ex-agility-ladder': {
+    youtubeId: 'sc94HnnhU8g',
+    sourceProvider: 'Fitness Pain Free (ACL Post-op)',
+    targetMuscles: ['Phản xạ thần kinh cơ & Đổi hướng nhanh (Phase 4)'],
+    safeAngleLabel: 'Chỉ tập khi sức mạnh chân đạt > 85%',
+    safeAngleDegrees: 90,
+    keyDoctorCues: {
+      correctForm: 'Nhón chân bước nhanh và chính xác vào từng ô thang dây, kiểm soát trục chi thẳng hàng.',
+      commonMistake: 'Cố chạy nhanh khi chưa làm chủ độ chính xác của bước chân.',
+      targetSensation: 'Chân di chuyển thanh thoát, phản xạ tiếp đất linh hoạt và tự tin.',
+    },
+  },
 };
 
 const DEFAULT_GUIDE_DATA: ExerciseGuideData = {
-  youtubeId: 'au62CidApd0',
+  youtubeId: '5TUK4uT2nnw',
+  sourceProvider: 'Chuyên gia Phục hồi chức năng Khớp gối',
   targetMuscles: ['Cơ tứ đầu đùi', 'Ổn định khớp gối'],
   safeAngleLabel: 'Biên độ theo giai đoạn phẫu thuật',
   safeAngleDegrees: 90,
@@ -227,12 +286,12 @@ export default function ExerciseVisualGuide({
                 <Play className="w-7 h-7 fill-current ml-1" />
               </button>
 
-              <div className="relative z-10 mt-3 text-center px-4">
+              <div className="relative z-10 mt-3 text-center px-4 max-w-sm">
                 <span className="text-xs font-semibold text-white drop-shadow block">
-                  Bấm để xem video mẫu của Chuyên gia Vật lý Trị liệu
+                  {exerciseName || 'Video bài tập phục hồi khớp gối'}
                 </span>
-                <span className="text-[10px] text-emerald-400 font-light mt-0.5 block">
-                  Tự động lặp lại • Không quảng cáo
+                <span className="text-[10.5px] text-emerald-400 font-light mt-0.5 block truncate">
+                  Nguồn y khoa: {guide.sourceProvider}
                 </span>
               </div>
             </div>
@@ -305,9 +364,9 @@ export default function ExerciseVisualGuide({
 
       {/* Footer Info */}
       <div className="px-4 py-2 bg-[#0E1017] border-t border-white/[0.05] flex items-center justify-between text-[10.5px] text-slate-400 font-light">
-        <span className="flex items-center gap-1.5">
-          <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-          Kiểm định phác đồ Chấn thương Chỉnh hình
+        <span className="flex items-center gap-1.5 truncate pr-2">
+          <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+          <span className="truncate">Nguồn: {guide.sourceProvider}</span>
         </span>
         <button
           type="button"
@@ -319,9 +378,9 @@ export default function ExerciseVisualGuide({
               setIsPlaying(true);
             }
           }}
-          className="text-emerald-400 hover:text-emerald-300 font-medium transition"
+          className="text-emerald-400 hover:text-emerald-300 font-medium transition shrink-0"
         >
-          {isPlaying ? 'Tạm dừng video' : 'Mở xem video'}
+          {isPlaying ? 'Tạm dừng video' : 'Xem video'}
         </button>
       </div>
     </div>
