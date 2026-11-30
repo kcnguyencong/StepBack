@@ -21,6 +21,7 @@ export async function GET(req: NextRequest) {
     if (userCase.rows.length > 0) {
       return NextResponse.json({ connected: true, data: userCase.rows[0].data });
     }
+    return NextResponse.json({ connected: true, data: null });
   }
 
   const caseId = req.nextUrl.searchParams.get('id');
@@ -32,16 +33,13 @@ export async function GET(req: NextRequest) {
     if (result.rows.length > 0) {
       return NextResponse.json({ connected: true, data: result.rows[0].data });
     }
+    return NextResponse.json({ connected: true, data: null });
   }
 
-  // Get most recent case
-  const allCases = await executeNeonQuery(
-    `SELECT data FROM recovery_cases ORDER BY updated_at DESC LIMIT 1`
-  );
-
+  // Never return another user's private clinical case by default
   return NextResponse.json({
     connected: true,
-    data: allCases.rows.length > 0 ? allCases.rows[0].data : null,
+    data: null,
   });
 }
 

@@ -233,18 +233,44 @@ export default function AxvyraApp() {
   const [selectedPlanPhase, setSelectedPlanPhase] = useState<number>(1);
   const [expandedExerciseId, setExpandedExerciseId] = useState<string | null>(null);
 
-  const getTodayExerciseStorageKey = () => {
+  const getTodayExerciseStorageKey = (uid?: string) => {
     const today = new Date();
-    return `axvyra_exercises_${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    const effectiveUid = uid || authUser?.id || 'anon';
+    return `axvyra_exercises_${effectiveUid}_${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
   };
 
   // Load state on mount
   useEffect(() => {
     setMounted(true);
-    let currentCase = AxvyraStore.getRecoveryCase();
+
+    // 1. Load Auth User first
+    let activeUser: AuthUser | null = null;
+    try {
+      const savedUser = localStorage.getItem('axvyra_auth_user');
+      if (savedUser) {
+        const parsed = JSON.parse(savedUser);
+        if (parsed && typeof parsed === 'object') {
+          activeUser = parsed;
+          setAuthUser(parsed);
+          setShowAuthModal(false);
+        } else {
+          setAuthUser(null);
+          setShowAuthModal(true);
+        }
+      } else {
+        setAuthUser(null);
+        setShowAuthModal(true);
+      }
+    } catch {
+      setShowAuthModal(true);
+    }
+
+    // 2. Load recovery case scoped to current user
+    let currentCase = AxvyraStore.getRecoveryCase(activeUser?.id);
     if (!currentCase) {
-      currentCase = getOrCreateDefaultCase();
-      AxvyraStore.saveRecoveryCase(currentCase);
+      currentCase = getOrCreateDefaultCase(activeUser?.fullName || 'Bệnh nhân');
+      if (activeUser?.id) currentCase.userId = activeUser.id;
+      AxvyraStore.saveRecoveryCase(currentCase, activeUser?.id);
     }
 
     const storedCompleted = localStorage.getItem('axvyra_profile_completed');
@@ -273,49 +299,34 @@ export default function AxvyraApp() {
           surgeryType: getSafeSurgeryType(storedType || currentCase.surgeryType),
           surgeryLeg: storedLeg === 'right' ? 'right' : 'left',
         });
-        AxvyraStore.saveRecoveryCase(currentCase);
+        AxvyraStore.saveRecoveryCase(currentCase, activeUser?.id);
       }
     } catch {}
 
     setRecoveryCase(currentCase);
 
-    // Load Auth User - enforce Auth if none exists
+    // 3. Load today's completed exercises scoped to current user
     try {
-      const savedUser = localStorage.getItem('axvyra_auth_user');
-      if (savedUser) {
-        const parsed = JSON.parse(savedUser);
-        if (parsed && typeof parsed === 'object') {
-          setAuthUser(parsed);
-          setShowAuthModal(false);
-        } else {
-          setAuthUser(null);
-          setShowAuthModal(true);
-        }
-      } else {
-        setAuthUser(null);
-        setShowAuthModal(true);
-      }
-    } catch {
-      setShowAuthModal(true);
-    }
-
-    // Load today's completed exercises from local storage
-    try {
-      const today = new Date();
-      const storageKey = `axvyra_exercises_${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+      const storageKey = getTodayExerciseStorageKey(activeUser?.id);
       const savedEx = localStorage.getItem(storageKey);
       if (savedEx) {
         const parsed = JSON.parse(savedEx);
         if (Array.isArray(parsed)) {
           setCompletedExerciseIds(parsed);
         }
+      } else {
+        setCompletedExerciseIds([]);
       }
     } catch {}
 
-    // Sync with Neon Serverless DB
-    AxvyraStore.syncWithServer().then((serverCase) => {
-      if (serverCase) setRecoveryCase(AxvyraStore.sanitizeCase(serverCase));
-    });
+    // 4. Sync with Neon Serverless DB if authenticated
+    if (activeUser?.id) {
+      AxvyraStore.syncWithServer(activeUser.id).then((serverCase) => {
+        if (serverCase && serverCase.userId === activeUser?.id) {
+          setRecoveryCase(AxvyraStore.sanitizeCase(serverCase));
+        }
+      });
+    }
   }, []);
 
   const handleAuthSuccess = (user: AuthUser, isNewUser: boolean = false) => {
@@ -337,9 +348,43 @@ export default function AxvyraApp() {
         localStorage.setItem('axvyra_auth_user', JSON.stringify(safeUser));
       } catch {}
 
-      // If user is brand new or hasn't finished medical onboarding, auto-open onboarding wizard!
+      // If user is brand new: initialize a fresh, clean recoveryCase without old data!
+      if (isNewUser) {
+        const freshCase = getOrCreateDefaultCase(safeName);
+        freshCase.userId = safeUser.id;
+        setRecoveryCase(freshCase);
+        AxvyraStore.saveRecoveryCase(freshCase, safeUser.id);
+        setCompletedExerciseIds([]);
+        try {
+          localStorage.removeItem(getTodayExerciseStorageKey(safeUser.id));
+          localStorage.removeItem('axvyra_profile_completed');
+          localStorage.removeItem('surgeryDate');
+          localStorage.removeItem('surgeryType');
+          localStorage.removeItem('operatedLeg');
+          localStorage.removeItem('ageGroup');
+        } catch {}
+        setHasCompletedProfile(false);
+        setShowOnboarding(true);
+        return;
+      }
+
+      // Existing user: Load their completed exercises for today
+      try {
+        const userExerciseKey = getTodayExerciseStorageKey(safeUser.id);
+        const savedEx = localStorage.getItem(userExerciseKey);
+        if (savedEx) {
+          const parsed = JSON.parse(savedEx);
+          setCompletedExerciseIds(Array.isArray(parsed) ? parsed : []);
+        } else {
+          setCompletedExerciseIds([]);
+        }
+      } catch {
+        setCompletedExerciseIds([]);
+      }
+
+      // Check if user has completed profile
       const storedCompleted = typeof window !== 'undefined' ? localStorage.getItem('axvyra_profile_completed') : null;
-      if (isNewUser || storedCompleted !== 'true') {
+      if (storedCompleted !== 'true') {
         setShowOnboarding(true);
       }
 
@@ -348,24 +393,25 @@ export default function AxvyraApp() {
         .then((res) => res.json())
         .then((syncData) => {
           if (syncData.connected && syncData.data) {
-            const serverCase = AxvyraStore.sanitizeCase(syncData.data);
-            AxvyraStore.saveRecoveryCase(serverCase);
+            const serverCase = AxvyraStore.sanitizeCase(
+              typeof syncData.data === 'string' ? JSON.parse(syncData.data) : syncData.data
+            );
+            serverCase.userId = safeUser.id;
+            AxvyraStore.saveRecoveryCase(serverCase, safeUser.id);
             setRecoveryCase(serverCase);
             setHasCompletedProfile(true);
-          } else if (recoveryCase) {
-            const updated = AxvyraStore.sanitizeCase({
-              ...recoveryCase,
-              userId: safeUser.id,
-              patientName: safeName,
-            });
-            AxvyraStore.saveRecoveryCase(updated);
-            setRecoveryCase(updated);
-            // Push to server
-            fetch('/api/sync', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ ...updated, userId: safeUser.id }),
-            }).catch(() => {});
+          } else {
+            // New user on remote Neon: check existing local case
+            const localCase = AxvyraStore.getRecoveryCase(safeUser.id);
+            if (localCase && localCase.userId === safeUser.id) {
+              setRecoveryCase(localCase);
+            } else {
+              const freshCase = getOrCreateDefaultCase(safeName);
+              freshCase.userId = safeUser.id;
+              setRecoveryCase(freshCase);
+              AxvyraStore.saveRecoveryCase(freshCase, safeUser.id);
+              setShowOnboarding(true);
+            }
           }
         })
         .catch(() => {});
@@ -425,10 +471,11 @@ export default function AxvyraApp() {
   };
 
   const handleLogout = () => {
-    try {
-      localStorage.removeItem('axvyra_auth_user');
-    } catch {}
+    AxvyraStore.clearUserData(authUser?.id);
     setAuthUser(null);
+    setCompletedExerciseIds([]);
+    setRecoveryCase(getOrCreateDefaultCase());
+    setHasCompletedProfile(false);
     setShowAuthModal(true);
   };
 
@@ -619,7 +666,7 @@ export default function AxvyraApp() {
         maxFlexion: profile.maxFlexionRestriction,
       }
     );
-    AxvyraStore.saveRecoveryCase(updated);
+    AxvyraStore.saveRecoveryCase(updated, authUser?.id);
     setRecoveryCase(updated);
     setShowOnboarding(false);
 
@@ -698,7 +745,7 @@ export default function AxvyraApp() {
       const allIds = rehabStatus.exercises.map((e) => e.id);
       setCompletedExerciseIds(allIds);
       try {
-        localStorage.setItem(getTodayExerciseStorageKey(), JSON.stringify(allIds));
+        localStorage.setItem(getTodayExerciseStorageKey(authUser?.id), JSON.stringify(allIds));
       } catch {}
     }
   };
@@ -709,7 +756,7 @@ export default function AxvyraApp() {
         ? prev.filter((id) => id !== exerciseId)
         : [...prev, exerciseId];
       try {
-        localStorage.setItem(getTodayExerciseStorageKey(), JSON.stringify(next));
+        localStorage.setItem(getTodayExerciseStorageKey(authUser?.id), JSON.stringify(next));
       } catch {}
 
       // If all exercises are now completed, automatically mark the day's session as completed!
@@ -725,7 +772,7 @@ export default function AxvyraApp() {
       if (prev.includes(exerciseId)) return prev;
       const next = [...prev, exerciseId];
       try {
-        localStorage.setItem(getTodayExerciseStorageKey(), JSON.stringify(next));
+        localStorage.setItem(getTodayExerciseStorageKey(authUser?.id), JSON.stringify(next));
       } catch {}
 
       if (rehabStatus.exercises.length > 0 && next.length === rehabStatus.exercises.length && !isTodayCompleted) {
@@ -821,7 +868,10 @@ export default function AxvyraApp() {
     });
   }, [recoveryCase?.sessionFeedbacks]);
 
-  const isTodayCompleted = todayFeedbacks.length > 0 || (recoveryCase?.dailySessions?.[0]?.completed ?? false);
+  const isTodayCompleted =
+    todayFeedbacks.length > 0 ||
+    (Boolean(recoveryCase?.dailySessions?.[0]?.completed) &&
+      recoveryCase?.dailySessions?.[0]?.dayNumber === rehabStatus.currentDay);
 
   // Sync today's completed exercises if whole session was marked completed
   useEffect(() => {
@@ -829,10 +879,10 @@ export default function AxvyraApp() {
       const allIds = rehabStatus.exercises.map((e) => e.id);
       setCompletedExerciseIds(allIds);
       try {
-        localStorage.setItem(getTodayExerciseStorageKey(), JSON.stringify(allIds));
+        localStorage.setItem(getTodayExerciseStorageKey(authUser?.id), JSON.stringify(allIds));
       } catch {}
     }
-  }, [isTodayCompleted, rehabStatus.exercises, completedExerciseIds.length]);
+  }, [isTodayCompleted, rehabStatus.exercises, completedExerciseIds.length, authUser?.id]);
   const latestTodayFeedback = todayFeedbacks[0] || (isTodayCompleted ? recoveryCase?.sessionFeedbacks?.[0] : null);
 
   // Tính 7 ngày trong tuần phục hồi hiện tại (chuẩn y khoa theo chu kỳ ngày sau mổ)
@@ -850,12 +900,35 @@ export default function AxvyraApp() {
       const isToday = dayNum === curDay;
       const isPast = dayNum < curDay;
       const isFuture = dayNum > curDay;
-      const isDone = isPast || (isToday && isTodayCompleted);
 
       // Tính Thứ và ngày dương lịch thực tế đối chiếu
       const targetDate = new Date(baseDate.getTime() + (dayNum - 1) * 86400000);
       const realDayName = !isNaN(targetDate.getTime()) ? dayNames[targetDate.getDay()] : '';
       const realDateFormatted = !isNaN(targetDate.getTime()) ? `${targetDate.getDate()}/${targetDate.getMonth() + 1}` : '';
+
+      // Chỉ đánh dấu hoàn thành nếu có buổi tập hoặc phản hồi/nhật ký thực tế trong ngày đó
+      const hasCompletedFeedback = (recoveryCase?.sessionFeedbacks || []).some((fb) => {
+        if (!fb.completedAt) return false;
+        const d = new Date(fb.completedAt);
+        return (
+          d.getFullYear() === targetDate.getFullYear() &&
+          d.getMonth() === targetDate.getMonth() &&
+          d.getDate() === targetDate.getDate()
+        );
+      });
+
+      const hasDailyLog = (recoveryCase?.dailyLogs || []).some((l) => {
+        if (!l.date) return false;
+        const d = new Date(l.date);
+        return (
+          d.getFullYear() === targetDate.getFullYear() &&
+          d.getMonth() === targetDate.getMonth() &&
+          d.getDate() === targetDate.getDate()
+        );
+      });
+
+      // Chỉ hoàn thành nếu là ngày hôm nay và đã tập xong, hoặc ngày quá khứ có ghi nhận thực tế
+      const isDone = isToday ? isTodayCompleted : (hasCompletedFeedback || hasDailyLog);
 
       return {
         dayInWeek: offset + 1,       // Ngày 1 -> Ngày 7 trong tuần phục hồi
@@ -868,7 +941,7 @@ export default function AxvyraApp() {
         isDone,
       };
     });
-  }, [rehabStatus.currentDay, rehabStatus.currentWeek, isTodayCompleted, recoveryCase?.surgeryDate]);
+  }, [rehabStatus.currentDay, rehabStatus.currentWeek, isTodayCompleted, recoveryCase?.surgeryDate, recoveryCase?.sessionFeedbacks, recoveryCase?.dailyLogs]);
 
   // Mobility score: 10 - painScore from latest daily recovery log
   const latestDailyLog = recoveryCase?.dailyLogs?.[0];
@@ -1098,6 +1171,8 @@ export default function AxvyraApp() {
                               ? 'bg-slate-950 text-white font-semibold'
                               : item.isDone
                               ? 'bg-emerald-500/20 text-emerald-400 font-medium'
+                              : item.isPast
+                              ? 'text-slate-600 font-light'
                               : 'text-slate-400 font-light'
                           }`}
                         >
@@ -1107,6 +1182,8 @@ export default function AxvyraApp() {
                             <Check className="w-3.5 h-3.5 stroke-[2.5]" />
                           ) : item.isToday ? (
                             <Play className="w-3 h-3 fill-emerald-400 text-emerald-400 ml-0.5" />
+                          ) : item.isPast ? (
+                            <span className="w-1.5 h-1.5 rounded-full bg-slate-600/50" title="Chưa ghi nhận tập" />
                           ) : (
                             <span className="w-1.5 h-1.5 rounded-full bg-white/20" />
                           )}

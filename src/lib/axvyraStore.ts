@@ -53,7 +53,12 @@ export function updateOrCreateCase(
     },
   ];
 
-  if (existingCase) {
+  // CRITICAL: Only inherit existing records if existingCase belongs to the SAME userId!
+  const isSameUser =
+    existingCase &&
+    (!existingCase.userId || !profile.userId || existingCase.userId === profile.userId);
+
+  if (existingCase && isSameUser) {
     return {
       ...existingCase,
       patientName: profile.name,
@@ -189,10 +194,26 @@ export class AxvyraStore {
     };
   }
 
-  static getRecoveryCase(): RecoveryCase | null {
+  static getStorageKey(userId?: string): string {
+    return userId ? `${STORAGE_KEY}_${userId}` : STORAGE_KEY;
+  }
+
+  static getRecoveryCase(userId?: string): RecoveryCase | null {
     if (typeof window === 'undefined') return null;
     try {
-      const data = localStorage.getItem(STORAGE_KEY);
+      const key = this.getStorageKey(userId);
+      let data = localStorage.getItem(key);
+      if (!data && userId) {
+        const fallback = localStorage.getItem(STORAGE_KEY);
+        if (fallback) {
+          const parsedFallback = JSON.parse(fallback);
+          if (parsedFallback?.userId === userId) {
+            data = fallback;
+          }
+        }
+      } else if (!data && !userId) {
+        data = localStorage.getItem(STORAGE_KEY);
+      }
       if (!data) return null;
       const parsed = JSON.parse(data);
       return this.sanitizeCase(parsed);
@@ -201,20 +222,22 @@ export class AxvyraStore {
     }
   }
 
-  static async syncWithServer(): Promise<RecoveryCase | null> {
+  static async syncWithServer(userId?: string): Promise<RecoveryCase | null> {
     if (typeof window === 'undefined') return null;
     try {
-      const activeCase = this.getRecoveryCase();
+      const activeCase = this.getRecoveryCase(userId);
+      const url = userId ? `/api/sync?userId=${encodeURIComponent(userId)}` : '/api/sync';
       if (!activeCase) {
         // Fetch from server if exists
-        const res = await fetch('/api/sync');
+        const res = await fetch(url);
         if (res.ok) {
           const json = await res.json();
           if (json.connected && json.data) {
             const sanitized = this.sanitizeCase(
               typeof json.data === 'string' ? JSON.parse(json.data) : json.data
             );
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(sanitized));
+            if (userId) sanitized.userId = userId;
+            this.saveRecoveryCase(sanitized, userId);
             return sanitized;
           }
         }
@@ -222,33 +245,67 @@ export class AxvyraStore {
       }
 
       // Sync activeCase to Neon server
-      fetch('/api/sync', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(activeCase),
-      }).catch(() => {});
+      if (userId || activeCase.userId) {
+        fetch('/api/sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...activeCase, userId: userId || activeCase.userId }),
+        }).catch(() => {});
+      }
 
       return activeCase;
     } catch {
-      return this.getRecoveryCase();
+      return this.getRecoveryCase(userId);
     }
   }
 
-  static saveRecoveryCase(recoveryCase: RecoveryCase): void {
+  static saveRecoveryCase(recoveryCase: RecoveryCase, userId?: string): void {
     if (typeof window === 'undefined') return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(recoveryCase));
+      const targetUserId = userId || recoveryCase.userId;
+      const key = this.getStorageKey(targetUserId);
+      const json = JSON.stringify(recoveryCase);
+      localStorage.setItem(key, json);
+      if (targetUserId) {
+        localStorage.setItem(STORAGE_KEY, json);
+      }
       this.logAudit('UPDATE', 'RecoveryCase', recoveryCase.id, 'Cập nhật hồ sơ phục hồi');
 
       // Sync to Neon in background
       fetch('/api/sync', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(recoveryCase),
+        body: JSON.stringify({ ...recoveryCase, userId: targetUserId }),
       }).catch(() => {});
     } catch (e) {
       console.error('Failed to save RecoveryCase', e);
     }
+  }
+
+  static clearUserData(userId?: string): void {
+    if (typeof window === 'undefined') return;
+    try {
+      if (userId) {
+        localStorage.removeItem(this.getStorageKey(userId));
+      }
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem('axvyra_auth_user');
+      localStorage.removeItem('axvyra_profile_completed');
+      localStorage.removeItem('surgeryDate');
+      localStorage.removeItem('surgeryType');
+      localStorage.removeItem('operatedLeg');
+      localStorage.removeItem('ageGroup');
+
+      // Clean up exercise keys
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && (k.startsWith('axvyra_exercises_') || k.startsWith('axvyra_v1_case_'))) {
+          keysToRemove.push(k);
+        }
+      }
+      keysToRemove.forEach((k) => localStorage.removeItem(k));
+    } catch {}
   }
 
   static completeSession(
