@@ -18,6 +18,9 @@ export interface Exercise {
   allowedSurgeries: SurgeryType[];
   excludedAgeGroups?: AgeGroup[];
   startTiming?: string; // Thời điểm bắt đầu an toàn sau phẫu thuật (VD: Ngày 1 sau mổ, Tuần 3...)
+  minWeek?: number; // Tuần tối thiểu bắt đầu áp dụng (mặc định cho mọi loại mổ)
+  minWeekBySurgery?: Partial<Record<SurgeryType, number>>; // Tuần tối thiểu riêng theo loại phẫu thuật
+  phaseBySurgery?: Partial<Record<SurgeryType, 1 | 2 | 3 | 4>>; // Giai đoạn phân bổ riêng theo loại phẫu thuật
 
   // Compatibility fields for existing player / UI
   vietnameseName?: string;
@@ -293,9 +296,10 @@ export const REHAB_EXERCISES: Exercise[] = [
   },
   {
     id: 'ex-slr',
-    name: 'Nâng chân thẳng 4 hướng (Nằm ngửa)',
-    englishName: 'Straight Leg Raises (SLR)',
+    name: 'Nâng chân thẳng nằm ngửa (SLR)',
+    englishName: 'Supine Straight Leg Raise (SLR)',
     phase: 1,
+    minWeek: 1,
     holdSeconds: 5,
     restSeconds: 5,
     reps: 10,
@@ -308,34 +312,63 @@ export const REHAB_EXERCISES: Exercise[] = [
       'Từ từ nâng cả chân phẫu thuật lên cao khoảng 30-40cm (ngang tầm đùi chân lành), giữ 5 giây.',
       'Hạ chân xuống thật chậm trong 3 giây. Nếu đầu gối bị chùng khi nâng, hãy đeo nẹp khóa thẳng khi tập.',
     ],
-    medicalSource: 'Phác đồ Phục hồi chức năng sau mổ ACL - Bộ Y tế Việt Nam',
+    medicalSource: 'UPMC Sports Surgery Clinic / Phác đồ Bộ Y tế Việt Nam',
     allowedSurgeries: ['ACL_ONLY', 'ACL_MENISCUS_REPAIR', 'ACL_MENISCUS_TRIM'],
     startTiming: 'Ngày 3 - 7 sau mổ (khi gồng đùi chắc chắn)',
-    vietnameseName: 'Nâng chân thẳng 4 hướng (Nằm ngửa)',
+    vietnameseName: 'Nâng chân thẳng nằm ngửa (SLR)',
     targetSets: 3,
     targetReps: 10,
     holdSec: 5,
     restSec: 5,
   },
   {
+    id: 'ex-patellar-mobilization',
+    name: 'Di động xương bánh chè chống dính khớp',
+    englishName: 'Passive Patellar Mobilization',
+    phase: 2,
+    minWeek: 3,
+    holdSeconds: 5,
+    restSeconds: 3,
+    reps: 10,
+    sets: 2,
+    frequencyPerDay: 2,
+    targetGoal: 'Giải phóng mô sẹo quanh xương bánh chè, giúp gập duỗi gối trơn tru và chống cứng khớp',
+    instructions: [
+      'Ngồi duỗi thẳng chân thoải mái trên giường, THẢ LỎNG HOÀN TOÀN cơ đùi trước (không gồng).',
+      'Dùng hai ngón cái và ngón trỏ đẩy nhẹ nhàng xương bánh chè lên trên, xuống dưới, sang trái và sang phải.',
+      'Giữ nhẹ ở mỗi chiều 5 giây. Chỉ thực hiện khi vết mổ đã khô kín miệng.',
+    ],
+    contraindications: 'Không ấn trực tiếp vào vết khâu chưa cắt chỉ hoặc khi gối đang sưng nóng đỏ.',
+    medicalSource: 'Prof. Etienne Cavaignac & MOON ACL Phase 1–2 Protocol',
+    allowedSurgeries: ['ACL_ONLY', 'ACL_MENISCUS_REPAIR', 'ACL_MENISCUS_TRIM'],
+    startTiming: 'Tuần 3 sau mổ (Sau khi vết mổ đã khô kín, nằm giường tập)',
+    vietnameseName: 'Di động xương bánh chè chống dính khớp',
+    targetSets: 2,
+    targetReps: 10,
+    holdSec: 5,
+    restSec: 3,
+  },
+  {
     id: 'ex-seated-flexion',
     name: 'Ngồi mép giường gập gối chủ động có hỗ trợ',
     englishName: 'Seated Assisted Knee Flexion',
     phase: 2,
+    minWeek: 3,
     holdSeconds: 10,
     restSeconds: 5,
     reps: 10,
     sets: 3,
     frequencyPerDay: 2,
-    targetGoal: 'Mở rộng biên độ gập gối êm ái bằng trọng lực cẳng chân',
+    targetGoal: 'Mở rộng biên độ gập gối êm ái bằng trọng lực cẳng chân (Tuần 3+)',
     instructions: [
       'Ngồi vững trên mép giường hoặc ghế cao, hai đùi đặt hoàn toàn trên mặt ghế.',
       'Thả lỏng cẳng chân phẫu thuật để trọng lực kéo gập tự nhiên xuống.',
       'Dùng cổ chân lành đặt nhẹ phía trước cổ chân mổ để hỗ trợ ép gập thêm một chút đến ngưỡng căng chịu được, giữ 10 giây.',
     ],
     contraindications: 'Ca KHÂU SỤN CHÊM không ép quá 90° cho đến hết tuần thứ 6.',
-    medicalSource: 'MOON Knee Group - Phase 2 ROM Protocol',
+    medicalSource: 'Mass General Hospital (MGH) Sports Medicine - Phase 2',
     allowedSurgeries: ['ACL_ONLY', 'ACL_MENISCUS_REPAIR', 'ACL_MENISCUS_TRIM'],
+    startTiming: 'Tuần 3 sau mổ (Bắt đầu GĐ 2, chưa cần bỏ nạng)',
     vietnameseName: 'Ngồi mép giường gập gối có hỗ trợ',
     targetSets: 3,
     targetReps: 10,
@@ -344,24 +377,159 @@ export const REHAB_EXERCISES: Exercise[] = [
     safetyWarning: 'Ca KHÂU SỤN CHÊM không ép quá 90° đến hết tuần thứ 6.',
   },
   {
-    id: 'ex-calf-raises',
-    name: 'Nhún gót chân hai chân (Bám điểm tựa)',
-    englishName: 'Double-Leg Calf Raises',
+    id: 'ex-4way-slr',
+    name: 'Nâng chân thẳng 4 hướng không tì lực (Nằm giường)',
+    englishName: '4-Way Straight Leg Raises (Supine / Side-Lying / Prone)',
     phase: 2,
+    minWeek: 3,
+    holdSeconds: 5,
+    restSeconds: 5,
+    reps: 10,
+    sets: 3,
+    frequencyPerDay: 2,
+    targetGoal: 'Tăng sức mạnh toàn diện cơ đùi, cơ mông nhỡ & gân hông mà không gây tải đè lên khớp gối',
+    instructions: [
+      'Hướng 1 (Nằm ngửa): Khóa thẳng gối 0°, nâng chân mổ lên 30-40cm giữ 5 giây.',
+      'Hướng 2 (Nằm nghiêng chân lành dưới): Nâng chân mổ thẳng hướng lên trần (Dạng hông - tập cơ mông nhỡ), giữ 5 giây.',
+      'Hướng 3 (Nằm nghiêng chân mổ dưới): Đưa chân mổ nâng nhẹ vào trong (Khép hông), giữ 5 giây.',
+      'Hướng 4 (Nằm sấp): Giữ thẳng gối, nhấc nhẹ đùi ra sau 15-20cm (Duỗi hông), giữ 5 giây.',
+    ],
+    contraindications: 'Giữ gối khóa thẳng tuyệt đối 0° (hoặc đeo nẹp khóa thẳng nếu cơ đùi còn yếu). Hoàn toàn an toàn khi đang đi nạng.',
+    medicalSource: 'CU Anschutz Orthopedics / MOON Phase 2 Non-Weight-Bearing',
+    allowedSurgeries: ['ACL_ONLY', 'ACL_MENISCUS_REPAIR', 'ACL_MENISCUS_TRIM'],
+    startTiming: 'Tuần 3 sau mổ (An toàn tuyệt đối cho cả ca đang đi nạng / NWB)',
+    vietnameseName: 'Nâng chân thẳng 4 hướng (Nằm giường)',
+    targetSets: 3,
+    targetReps: 10,
+    holdSec: 5,
+    restSec: 5,
+    safetyWarning: 'Khóa thẳng gối 0° khi nâng; đeo nẹp thẳng nếu gối bị chùng.',
+  },
+  {
+    id: 'ex-weight-shifts',
+    name: 'Tập chuyển trọng lượng sang chân mổ (Có nạng / Điểm tựa)',
+    englishName: 'Assisted Weight Shifts (Side-to-Side / Forward-Back)',
+    phase: 2,
+    minWeek: 3,
+    holdSeconds: 5,
+    restSeconds: 5,
+    reps: 10,
+    sets: 3,
+    frequencyPerDay: 2,
+    targetGoal: 'Tái lập cảm giác chịu lực bàn chân và chuẩn bị bỏ nạng an toàn trong tuần 3–4',
+    instructions: [
+      'Đứng thẳng cạnh bàn bếp vững chắc hoặc giữ 2 nạng nách hai bên (đeo nẹp theo chỉ định).',
+      'Hai chân mở rộng bằng vai, bàn chân phẫu thuật chạm phẳng xuống sàn.',
+      'Từ từ chuyển trọng lượng cơ thể sang bên chân phẫu thuật (bắt đầu từ 30-50%, tăng dần theo ngưỡng không đau), giữ 5 giây rồi chuyển lại chân lành.',
+    ],
+    contraindications: 'KHÔNG áp dụng cho ca KHÂU SỤN CHÊM trong tuần 3-4 (phải đi nạng không tì lực NWB hết tuần 4).',
+    medicalSource: 'UPMC Sports Surgery Clinic / NHS Partial Weight Bearing Protocol',
+    allowedSurgeries: ['ACL_ONLY', 'ACL_MENISCUS_TRIM'],
+    startTiming: 'Tuần 3 sau mổ (ACL đơn thuần / Cắt sụn chêm tập bỏ nạng)',
+    vietnameseName: 'Tập chuyển trọng lượng có điểm tựa',
+    targetSets: 3,
+    targetReps: 10,
+    holdSec: 5,
+    restSec: 5,
+    safetyWarning: 'Dừng lại nếu thấy đau nhói khe khớp; luôn có tay vịn chắc chắn.',
+  },
+  {
+    id: 'ex-toe-touch-gait',
+    name: 'Tập chạm mũi chân nhẹ có 2 nạng (Toe-Touch Weight Bearing)',
+    englishName: 'Toe-Touch / Partial Weight Bearing with Crutches',
+    phase: 2,
+    minWeek: 5,
+    holdSeconds: 5,
+    restSeconds: 5,
+    reps: 12,
+    sets: 2,
+    frequencyPerDay: 2,
+    targetGoal: 'Làm quen cảm giác tiếp đất nhẹ nhàng (10-20% trọng lượng) ở tuần 5–6 cho ca khâu sụn chêm',
+    instructions: [
+      'Đeo nẹp khóa thẳng 0° và dùng 2 nạng chịu phần lớn trọng lượng cơ thể qua hai tay.',
+      'Khi bước chân phẫu thuật ra trước, chỉ đặt nhẹ mũi/bàn chân chạm mặt sàn như dẫm lên vỏ trứng (khoảng 10-20% sức nặng).',
+      'Giữ cảm giác tiếp đất cân bằng trong 5 giây rồi chuyển bước nhịp nhàng với 2 nạng.',
+    ],
+    contraindications: 'Chỉ thực hiện từ Tuần 5–6 sau mổ khi bác sĩ cho phép chuyển từ không tì (NWB) sang chạm mũi chân (TTWB).',
+    medicalSource: 'HSS & Fowler Kennedy Meniscus Repair Post-Op Protocol',
+    allowedSurgeries: ['ACL_MENISCUS_REPAIR'],
+    startTiming: 'Tuần 5 – 6 sau mổ (Riêng cho ca Khâu sụn chêm)',
+    vietnameseName: 'Chạm mũi chân nhẹ với 2 nạng (TTWB)',
+    targetSets: 2,
+    targetReps: 12,
+    holdSec: 5,
+    restSec: 5,
+    safetyWarning: 'Không dồn quá 20% trọng lượng cơ thể lên chân mổ trong tuần 5–6.',
+  },
+  {
+    id: 'ex-stationary-bike',
+    name: 'Đạp xe tĩnh lấy biên độ (Không kháng lực)',
+    englishName: 'Stationary Cycling for ROM (Zero Resistance)',
+    phase: 2,
+    phaseBySurgery: {
+      ACL_ONLY: 2,
+      ACL_MENISCUS_TRIM: 2,
+      ACL_MENISCUS_REPAIR: 3,
+    },
+    minWeek: 4,
+    minWeekBySurgery: {
+      ACL_ONLY: 4,
+      ACL_MENISCUS_TRIM: 4,
+      ACL_MENISCUS_REPAIR: 7,
+    },
+    holdSeconds: 60,
+    restSeconds: 30,
+    reps: 5,
+    sets: 1,
+    frequencyPerDay: 1,
+    targetGoal: 'Bôi trơn dịch khớp và tăng dần góc gập gối tự nhiên không gây lực xoắn vặn',
+    instructions: [
+      'Chỉnh yên xe cao hơn mức bình thường một chút để giảm áp lực gập sâu lên khớp gối.',
+      'Đặt mức kháng lực bằng 0 (nhẹ nhất). Nếu gối chưa đủ góc xoay hết vòng (~105-110°), chỉ đạp nửa vòng tới - lui như quả lắc.',
+      'Khi đã gập đủ êm ái, đạp tròn vòng chậm rãi 5-10 phút. Chân lành hỗ trợ điều tiết nhịp.',
+    ],
+    contraindications: 'KHÔNG đạp hết vòng nếu gối chưa gập đạt 105–110°. Ca KHÂU SỤN CHÊM chỉ tập từ Tuần 7.',
+    medicalSource: 'MOON Knee Group & Prof. Cavaignac ACL Protocol',
+    allowedSurgeries: ['ACL_ONLY', 'ACL_MENISCUS_REPAIR', 'ACL_MENISCUS_TRIM'],
+    startTiming: 'Tuần 4 (ACL đơn thuần) • Tuần 7 (Khâu sụn chêm)',
+    vietnameseName: 'Đạp xe tĩnh không kháng lực',
+    targetSets: 1,
+    targetReps: 5,
+    holdSec: 60,
+    restSec: 30,
+    safetyWarning: 'Chỉ đạp tròn vòng khi gối gập đạt ≥ 105° không đau.',
+  },
+  {
+    id: 'ex-calf-raises',
+    name: 'Nhún gót chân hai chân (Bám điểm tựa vững)',
+    englishName: 'Double-Leg Supported Calf Raises',
+    phase: 2,
+    phaseBySurgery: {
+      ACL_ONLY: 2,
+      ACL_MENISCUS_TRIM: 2,
+      ACL_MENISCUS_REPAIR: 3,
+    },
+    minWeek: 4,
+    minWeekBySurgery: {
+      ACL_ONLY: 4,
+      ACL_MENISCUS_TRIM: 4,
+      ACL_MENISCUS_REPAIR: 7,
+    },
     holdSeconds: 3,
     restSeconds: 3,
     reps: 12,
     sets: 3,
     frequencyPerDay: 2,
-    targetGoal: 'Phục hồi sức mạnh cơ bắp chân và cảm giác tỳ đè bàn chân',
+    targetGoal: 'Phục hồi sức mạnh cơ bắp chân và lực đẩy bàn chân khi chuẩn bị đi bộ không nạng',
     instructions: [
-      'Đứng thẳng, hai tay bám nhẹ vào thành ghế hoặc bàn vững chắc phía trước.',
-      'Từ từ kiễng cả hai gót chân lên cao nhất có thể, dồn lực đều hai chân.',
-      'Giữ ở đỉnh 3 giây rồi hạ gót chân xuống chậm rãi.',
+      'Đứng thẳng, hai tay bám chắc vào thành ghế cao hoặc mặt bàn vững trước mặt.',
+      'Chỉ tập khi đã đứng trụ được hai chân không đau và không sưng khớp.',
+      'Từ từ kiễng cả hai gót chân lên cao nhất có thể, dồn lực đều hai chân, giữ 3 giây rồi hạ chậm.',
     ],
-    contraindications: 'Ca KHÂU SỤN CHÊM chỉ tập bài này từ tuần thứ 5-6 khi bác sĩ cho phép chịu lực.',
+    contraindications: 'Không tập khi còn đang phải đi 2 nạng không tì lực. Ca KHÂU SỤN CHÊM dời sang Tuần 7+ (GĐ 3).',
     medicalSource: 'MGH Sports Medicine Rehabilitation Guidelines',
-    allowedSurgeries: ['ACL_ONLY', 'ACL_MENISCUS_TRIM'],
+    allowedSurgeries: ['ACL_ONLY', 'ACL_MENISCUS_REPAIR', 'ACL_MENISCUS_TRIM'],
+    startTiming: 'Tuần 4–5 (ACL/Cắt sụn đã bỏ nạng) • Tuần 7 (Khâu sụn chêm)',
     vietnameseName: 'Nhún gót chân hai chân (Bám điểm tựa)',
     targetSets: 3,
     targetReps: 12,
@@ -369,49 +537,36 @@ export const REHAB_EXERCISES: Exercise[] = [
     restSec: 3,
   },
   {
-    id: 'ex-mini-squats',
-    name: 'Squat nông dựa tường (0° - 45°)',
-    englishName: 'Wall Mini Squats',
-    phase: 2,
-    holdSeconds: 5,
-    restSeconds: 5,
-    reps: 10,
-    sets: 3,
-    frequencyPerDay: 2,
-    targetGoal: 'Tập kiểm soát cơ đùi chịu tải trọng một phần không gây hại cho sụn chêm',
-    instructions: [
-      'Đứng tựa lưng vào tường phẳng, hai chân cách tường khoảng 30-40cm, rộng bằng vai.',
-      'Từ từ trượt lưng xuống tường gập gối tối đa 45° (không bao giờ gập sâu quá 60° ở giai đoạn này).',
-      'Giữ gối thẳng hàng với ngón chân thứ hai, không để đầu gối chụm vào trong.',
-      'Giữ 5 giây rồi trượt người đứng thẳng trở lại.',
-    ],
-    contraindications: 'Dừng ngay nếu đau buốt xương bánh chè hoặc khe khớp sụn chêm.',
-    medicalSource: 'MOON Knee Group Phase 2 Guidelines',
-    allowedSurgeries: ['ACL_ONLY', 'ACL_MENISCUS_REPAIR', 'ACL_MENISCUS_TRIM'],
-    vietnameseName: 'Squat nông dựa tường (0° - 45°)',
-    targetSets: 3,
-    targetReps: 10,
-    holdSec: 5,
-    restSec: 5,
-  },
-  {
     id: 'ex-glute-bridge',
     name: 'Cầu mông hai chân (Glute Bridge)',
     englishName: 'Double-Leg Glute Bridge',
     phase: 2,
+    phaseBySurgery: {
+      ACL_ONLY: 2,
+      ACL_MENISCUS_TRIM: 2,
+      ACL_MENISCUS_REPAIR: 3,
+    },
+    minWeek: 4,
+    minWeekBySurgery: {
+      ACL_ONLY: 4,
+      ACL_MENISCUS_TRIM: 4,
+      ACL_MENISCUS_REPAIR: 7,
+    },
     holdSeconds: 5,
     restSeconds: 3,
     reps: 10,
     sets: 3,
     frequencyPerDay: 2,
-    targetGoal: 'Kích hoạt nhóm cơ mông lớn và cơ gân kheo hỗ trợ bảo vệ dây chằng ACL',
+    targetGoal: 'Kích hoạt nhóm cơ mông lớn và cơ gân khoeo hỗ trợ bảo vệ dây chằng ACL',
     instructions: [
       'Nằm ngửa trên sàn, co hai gối khoảng 70-90°, hai bàn chân đặt phẳng trên mặt sàn rộng bằng hông.',
-      'Siết chặt cơ bụng và cơ mông, ấn mạnh gót chân xuống sàn nâng hông lên cao thành đường thẳng.',
+      'Siết chặt cơ bụng và cơ mông, ấn nhẹ gót chân xuống sàn nâng hông lên cao thành đường thẳng.',
       'Giữ vững ở đỉnh 5 giây, thở đều rồi từ từ hạ hông xuống.',
     ],
-    medicalSource: 'HSS Sports Medicine ACL Protocol',
+    contraindications: 'Nếu lấy gân Hamstring tự thân hoặc khâu sụn chêm, tránh co gồng gân khoeo mạnh quá sớm trước Tuần 4–6.',
+    medicalSource: 'HSS Sports Medicine & Prof. Cavaignac ACL Protocol',
     allowedSurgeries: ['ACL_ONLY', 'ACL_MENISCUS_REPAIR', 'ACL_MENISCUS_TRIM'],
+    startTiming: 'Tuần 4 (ACL/Cắt sụn) • Tuần 7 (Khâu sụn chêm)',
     vietnameseName: 'Cầu mông hai chân (Glute Bridge)',
     targetSets: 3,
     targetReps: 10,
@@ -419,10 +574,55 @@ export const REHAB_EXERCISES: Exercise[] = [
     restSec: 3,
   },
   {
+    id: 'ex-mini-squats',
+    name: 'Squat nông dựa tường (0° - 45°)',
+    englishName: 'Wall Mini Squats / Wall Slides',
+    phase: 2,
+    phaseBySurgery: {
+      ACL_ONLY: 2,
+      ACL_MENISCUS_TRIM: 2,
+      ACL_MENISCUS_REPAIR: 3,
+    },
+    minWeek: 5,
+    minWeekBySurgery: {
+      ACL_ONLY: 5,
+      ACL_MENISCUS_TRIM: 5,
+      ACL_MENISCUS_REPAIR: 8,
+    },
+    holdSeconds: 5,
+    restSeconds: 5,
+    reps: 10,
+    sets: 3,
+    frequencyPerDay: 2,
+    targetGoal: 'Tập co đồng vận cơ tứ đầu & gân khoeo (chuỗi đóng) bảo vệ dây chằng ACL khi đứng',
+    instructions: [
+      'Chỉ bắt đầu khi ĐÃ BỎ NẠNG hoàn toàn và đi bộ không khập khiễng.',
+      'Đứng tựa lưng vào tường phẳng, hai chân cách tường khoảng 30-40cm, rộng bằng vai.',
+      'Từ từ trượt lưng xuống tường gập gối tối đa 30°–45° (không bao giờ gập sâu quá 60°).',
+      'Giữ gối thẳng hàng với ngón chân thứ hai, không để đầu gối chụm vào trong. Giữ 5 giây rồi đứng thẳng lại.',
+    ],
+    contraindications: 'TUYỆT ĐỐI KHÔNG tập khi còn đi nạng. Ca KHÂU SỤN CHÊM phải đợi sang Tuần 8 (GĐ 3) khi chịu lực hoàn toàn 100%.',
+    medicalSource: 'MOON Knee Group Phase 2–3 Closed-Chain Guidelines',
+    allowedSurgeries: ['ACL_ONLY', 'ACL_MENISCUS_REPAIR', 'ACL_MENISCUS_TRIM'],
+    startTiming: 'Tuần 5–6 (ACL sau khi bỏ nạng) • Tuần 8 (Khâu sụn chêm)',
+    vietnameseName: 'Squat nông dựa tường (0° - 45°)',
+    targetSets: 3,
+    targetReps: 10,
+    holdSec: 5,
+    restSec: 5,
+    safetyWarning: 'Chỉ tập sau khi đã bỏ nạng hoàn toàn & không sưng đau.',
+  },
+  {
     id: 'ex-single-leg-balance',
     name: 'Đứng thăng bằng một chân chân mổ',
     englishName: 'Single-Leg Balance',
     phase: 3,
+    minWeek: 7,
+    minWeekBySurgery: {
+      ACL_ONLY: 7,
+      ACL_MENISCUS_TRIM: 7,
+      ACL_MENISCUS_REPAIR: 8,
+    },
     holdSeconds: 30,
     restSeconds: 15,
     reps: 3,
@@ -430,13 +630,14 @@ export const REHAB_EXERCISES: Exercise[] = [
     frequencyPerDay: 2,
     targetGoal: 'Tái huấn luyện cảm thụ bản thể (Proprioception) và sự ổn định khớp gối',
     instructions: [
-      'Đứng gần tường hoặc thành ghế để có điểm tựa khi cần.',
+      'Đứng gần tường hoặc thành ghế để có điểm tựa an toàn khi cần.',
       'Nâng chân lành lên khỏi mặt đất, dồn toàn bộ trọng lượng lên chân phẫu thuật.',
       'Khớp gối chân mổ hơi chùng nhẹ 5-10° (không khóa cứng gối).',
       'Giữ thăng bằng trong 30 giây, mắt nhìn thẳng vào một điểm cố định phía trước.',
     ],
     medicalSource: 'Emory Sports Medicine ACL Return to Sport',
     allowedSurgeries: ['ACL_ONLY', 'ACL_MENISCUS_REPAIR', 'ACL_MENISCUS_TRIM'],
+    startTiming: 'Tuần 7 (ACL/Cắt sụn) • Tuần 8 (Khâu sụn chêm)',
     vietnameseName: 'Đứng thăng bằng một chân',
     targetSets: 3,
     targetReps: 3,
@@ -448,6 +649,12 @@ export const REHAB_EXERCISES: Exercise[] = [
     name: 'Bước lên bục thấp có kiểm soát (10-15cm)',
     englishName: 'Controlled Step-Ups',
     phase: 3,
+    minWeek: 7,
+    minWeekBySurgery: {
+      ACL_ONLY: 7,
+      ACL_MENISCUS_TRIM: 7,
+      ACL_MENISCUS_REPAIR: 9,
+    },
     holdSeconds: 3,
     restSeconds: 3,
     reps: 10,
@@ -458,10 +665,11 @@ export const REHAB_EXERCISES: Exercise[] = [
       'Đứng trước một bục vững chắc cao từ 10 - 15cm.',
       'Đặt toàn bộ bàn chân phẫu thuật lên giữa bục.',
       'Ấn gót chân mổ xuống bục để nâng cơ thể lên thẳng đứng, chân lành chạm nhẹ mép bục.',
-      'Từ từ bước lùi hạ chân lành xuống đất trong 3 giây.',
+      'Từ từ bước lùi hạ chân lành xuống đất trong 3 giây (kiểm soát gối không sụp vào trong).',
     ],
     medicalSource: 'Mass General Sports Rehabilitation',
     allowedSurgeries: ['ACL_ONLY', 'ACL_MENISCUS_REPAIR', 'ACL_MENISCUS_TRIM'],
+    startTiming: 'Tuần 7 (ACL/Cắt sụn) • Tuần 9 (Khâu sụn chêm)',
     vietnameseName: 'Bước lên bục thấp có kiểm soát',
     targetSets: 3,
     targetReps: 10,
@@ -473,6 +681,12 @@ export const REHAB_EXERCISES: Exercise[] = [
     name: 'Chạy bộ đường thẳng ngắt quãng (Jogging)',
     englishName: 'Interval Straight-Line Jogging',
     phase: 4,
+    minWeek: 13,
+    minWeekBySurgery: {
+      ACL_ONLY: 13,
+      ACL_MENISCUS_TRIM: 13,
+      ACL_MENISCUS_REPAIR: 16,
+    },
     holdSeconds: 60,
     restSeconds: 60,
     reps: 8,
@@ -480,14 +694,15 @@ export const REHAB_EXERCISES: Exercise[] = [
     frequencyPerDay: 1,
     targetGoal: 'Tái lập phản xạ chịu tải động và sức bền cơ đùi chuẩn bị trở lại thể thao',
     instructions: [
-      'Thực hiện trên máy chạy bộ hoặc sân cỏ phẳng hoàn toàn bằng phẳng.',
+      'Thực hiện trên máy chạy bộ hoặc mặt sân bằng phẳng hoàn toàn.',
       'Khởi động kỹ khớp gối và cơ đùi ít nhất 10 phút.',
       'Chạy chậm đường thẳng nhịp nhàng 1 phút (tốc độ 6-8 km/h), sau đó đi bộ 1 phút.',
       'Lặp lại 8-10 chu kỳ. Tuyệt đối không xoay người hoặc đổi hướng đột ngột.',
     ],
-    contraindications: 'Dừng chạy nếu có phản ứng sưng gối hoặc đau nhói khớp.',
+    contraindications: 'Dừng chạy nếu có phản ứng sưng gối hoặc đau nhói khớp. Chỉ bắt đầu khi sức cơ đùi đạt ≥ 80% chân lành.',
     medicalSource: 'Delaware-Oslo ACL Cohort Study Guidelines',
     allowedSurgeries: ['ACL_ONLY', 'ACL_MENISCUS_REPAIR', 'ACL_MENISCUS_TRIM'],
+    startTiming: 'Tuần 13–14 (ACL) • Tuần 16 (Khâu sụn chêm)',
     vietnameseName: 'Chạy bộ đường thẳng ngắt quãng (Jogging)',
     targetSets: 1,
     targetReps: 8,
@@ -499,6 +714,12 @@ export const REHAB_EXERCISES: Exercise[] = [
     name: 'Thang dây linh hoạt cơ bản (Tiến - Lùi)',
     englishName: 'Agility Ladder Forward-Backward',
     phase: 4,
+    minWeek: 16,
+    minWeekBySurgery: {
+      ACL_ONLY: 16,
+      ACL_MENISCUS_TRIM: 16,
+      ACL_MENISCUS_REPAIR: 18,
+    },
     holdSeconds: 30,
     restSeconds: 30,
     reps: 5,
@@ -513,6 +734,7 @@ export const REHAB_EXERCISES: Exercise[] = [
     medicalSource: 'FIFA 11+ Knee Injury Prevention',
     allowedSurgeries: ['ACL_ONLY', 'ACL_MENISCUS_REPAIR', 'ACL_MENISCUS_TRIM'],
     excludedAgeGroups: ['OVER_45'],
+    startTiming: 'Tuần 16+ (Sau khi đã chạy thẳng ổn định)',
     vietnameseName: 'Thang dây linh hoạt cơ bản',
     targetSets: 3,
     targetReps: 5,
@@ -602,6 +824,42 @@ export interface RehabStatus {
   exercises: Exercise[];
 }
 
+export function getEffectiveExercisePhase(ex: Exercise, surgeryType: SurgeryType): 1 | 2 | 3 | 4 {
+  return ex.phaseBySurgery?.[surgeryType] ?? ex.phase;
+}
+
+export function getEffectiveExerciseMinWeek(ex: Exercise, surgeryType: SurgeryType): number {
+  return ex.minWeekBySurgery?.[surgeryType] ?? ex.minWeek ?? 1;
+}
+
+export function isExerciseUnlockedForWeek(
+  ex: Exercise,
+  surgeryType: SurgeryType,
+  currentWeek: number
+): boolean {
+  return currentWeek >= getEffectiveExerciseMinWeek(ex, surgeryType);
+}
+
+function parseLocalCalendarDate(input: string | Date): Date {
+  if (input instanceof Date) {
+    return isNaN(input.getTime())
+      ? new Date()
+      : new Date(input.getFullYear(), input.getMonth(), input.getDate());
+  }
+  if (typeof input === 'string') {
+    const match = input.trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (match) {
+      return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+    }
+    const parsed = new Date(input);
+    if (!isNaN(parsed.getTime())) {
+      return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+    }
+  }
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+}
+
 export function getRehabStatus(
   surgeryDateStr: string | Date,
   rawSurgeryType: SurgeryType = 'ACL_ONLY',
@@ -610,13 +868,13 @@ export function getRehabStatus(
   const surgeryType = getSafeSurgeryType(rawSurgeryType);
   const ageGroup = getSafeAgeGroup(rawAgeGroup);
 
-  const sDate = new Date(surgeryDateStr);
+  const sDate = parseLocalCalendarDate(surgeryDateStr);
   const now = new Date();
-  
-  // Difference in calendar days
-  const diffTime = Math.max(0, now.getTime() - (isNaN(sDate.getTime()) ? now.getTime() : sDate.getTime()));
-  const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-  const currentWeek = Math.max(1, Math.floor(diffDays / 7) + 1);
+  const todayLocal = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+  // Exact calendar days since surgery (0 on surgery day, 14 = end of week 2, 15 = start of week 3)
+  const diffDays = Math.max(0, Math.round((todayLocal.getTime() - sDate.getTime()) / (1000 * 60 * 60 * 24)));
+  const currentWeek = diffDays <= 0 ? 1 : Math.ceil(diffDays / 7);
 
   // Determine current phase from PHASE_RULES
   let phaseIndex = 0;
@@ -640,15 +898,24 @@ export function getRehabStatus(
   const ageDetail = getAgeGroupDetails(ageGroup);
   const ageAdjustmentNote = ageDetail.clinicalNote;
 
-  // Filter exercises relevant to this phase, surgery type, and age group
+  // Filter exercises relevant to this phase, surgery type, unlocked week, and age group
   const matchedExercises = REHAB_EXERCISES.filter(
     (ex) =>
-      ex.phase === phase.phase &&
+      getEffectiveExercisePhase(ex, surgeryType) === phase.phase &&
       ex.allowedSurgeries.includes(surgeryType) &&
+      isExerciseUnlockedForWeek(ex, surgeryType, currentWeek) &&
       (!ex.excludedAgeGroups || !ex.excludedAgeGroups.includes(ageGroup))
   );
 
-  const exercises = matchedExercises.length > 0 ? matchedExercises : REHAB_EXERCISES.slice(0, 4);
+  // Fallback within the same phase & surgery (earliest week) if none matched yet
+  const exercises =
+    matchedExercises.length > 0
+      ? matchedExercises
+      : REHAB_EXERCISES.filter(
+          (ex) =>
+            getEffectiveExercisePhase(ex, surgeryType) === phase.phase &&
+            ex.allowedSurgeries.includes(surgeryType)
+        ).slice(0, 3);
 
   return {
     currentDay: diffDays,
@@ -656,7 +923,7 @@ export function getRehabStatus(
     phase,
     surgeryType,
     ageGroup,
-    surgeryDate: typeof surgeryDateStr === 'string' ? surgeryDateStr : (isNaN(sDate.getTime()) ? new Date().toISOString().split('T')[0] : sDate.toISOString().split('T')[0]),
+    surgeryDate: typeof surgeryDateStr === 'string' ? surgeryDateStr : `${sDate.getFullYear()}-${String(sDate.getMonth() + 1).padStart(2, '0')}-${String(sDate.getDate()).padStart(2, '0')}`,
     allowedFlexionMax,
     isMeniscusRepairStrictLimit,
     weightBearingSummary,

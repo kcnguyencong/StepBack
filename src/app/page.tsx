@@ -51,7 +51,10 @@ import {
   getSurgeryDetails,
   PHASE_RULES,
   Exercise,
-  REHAB_EXERCISES
+  REHAB_EXERCISES,
+  getEffectiveExercisePhase,
+  getEffectiveExerciseMinWeek,
+  isExerciseUnlockedForWeek
 } from '@/data/rehabProtocols';
 import {
   RecoveryCase,
@@ -531,17 +534,25 @@ export default function AxvyraApp() {
       {
         id: 2,
         shortLabel: 'GĐ 2',
-        tabLabel: 'Bỏ nạng',
+        tabLabel: isMeniscus ? 'Bảo vệ sụn' : 'Bỏ nạng',
         weekRange: 'Tuần 3 – 6 (Ngày 15–42)',
-        title: 'Giai đoạn 2: Phục hồi biên độ vận động & Bỏ nạng',
-        focus: 'Mở rộng góc gập gối, tập đi bộ dáng chuẩn không khập khiễng và bỏ nạng dần.',
+        title: isMeniscus
+          ? 'Giai đoạn 2: Bảo vệ sụn chêm & Khôi phục biên độ 90°'
+          : 'Giai đoạn 2: Phục hồi biên độ vận động & Tập bỏ nạng',
+        focus: isMeniscus
+          ? 'Giữ giới hạn gập ≤ 90°, duy trì duỗi thẳng 0° và tăng cơ bằng bài tập không tì đè.'
+          : 'Mở rộng góc gập gối, tập chuyển trọng lượng bỏ dần nạng ở tuần 3–4, sau đó tăng lực ở tuần 5–6.',
         flexion: isMeniscus ? '≤ 90° (Hạn chế bảo vệ sụn chêm)' : '≤ 125°',
-        weightBearing: isMeniscus ? 'Chạm mũi chân nhẹ tuần 5-6 • Bỏ nạng tuần 7-8' : 'Tập bỏ nạng tuần 4 nếu đi chuẩn',
+        weightBearing: isMeniscus ? 'Đi 2 nạng không tì (T3-4) • Chạm mũi chân nhẹ (T5-6)' : 'Chuyển trọng lượng (T3) • Tập bỏ nạng (T4)',
         brace: isMeniscus ? 'Khóa 0° khi đi • Mở 0°-90° khi ngồi' : 'Mở khóa 0°–90° khi đi lại',
         criteria: [
           'Duy trì duỗi 0° và gập đạt 120° (ACL) hoặc 90° (sụn chêm)',
-          'Bỏ nạng đi bộ bình thường không khập khiễng',
-          'Đạp xe đạp tĩnh không kháng lực trơn tru',
+          isMeniscus
+            ? 'Đi nạng an toàn đúng tải trọng, không sưng đau khe khớp'
+            : 'Bỏ nạng đi bộ bình thường không khập khiễng (cuối tuần 4)',
+          isMeniscus
+            ? 'Nâng chân thẳng 4 hướng chắc chắn chuẩn bị tì lực ở Tuần 7'
+            : 'Đạp xe đạp tĩnh không kháng lực trơn tru khi gập ≥ 105°',
         ],
       },
       {
@@ -603,13 +614,19 @@ export default function AxvyraApp() {
     if (selectedPlanPhase === 5) {
       return PHASE_5_EXERCISES;
     }
+    const sType = getSafeSurgeryType(recoveryCase?.surgeryType);
     const matched = REHAB_EXERCISES.filter(
       (ex) =>
-        ex.phase === selectedPlanPhase &&
-        ex.allowedSurgeries.includes(recoveryCase?.surgeryType || 'ACL_MENISCUS_REPAIR')
+        getEffectiveExercisePhase(ex, sType) === selectedPlanPhase &&
+        ex.allowedSurgeries.includes(sType) &&
+        (!ex.excludedAgeGroups || !ex.excludedAgeGroups.includes(ageGroup))
+    ).sort(
+      (a, b) => getEffectiveExerciseMinWeek(a, sType) - getEffectiveExerciseMinWeek(b, sType)
     );
-    return matched.length > 0 ? matched : REHAB_EXERCISES.filter((ex) => ex.phase === selectedPlanPhase);
-  }, [selectedPlanPhase, recoveryCase?.surgeryType]);
+    return matched.length > 0
+      ? matched
+      : REHAB_EXERCISES.filter((ex) => getEffectiveExercisePhase(ex, sType) === selectedPlanPhase);
+  }, [selectedPlanPhase, recoveryCase?.surgeryType, ageGroup]);
 
   // Ice Timer Tick
   useEffect(() => {
@@ -1712,8 +1729,15 @@ export default function AxvyraApp() {
               <div className="space-y-2.5">
                 {currentPlanExercises.map((item, idx) => {
                   const isExpanded = expandedExerciseId === item.id;
+                  const sType = rehabStatus.surgeryType;
                   const isCurrentPatientPhase = selectedPlanPhase === rehabStatus.phase.phase;
-                  const isCompletedToday = isCurrentPatientPhase && completedExerciseIds.includes(item.id);
+                  const minWeekForEx = getEffectiveExerciseMinWeek(item, sType);
+                  const isUnlockedNow =
+                    selectedPlanPhase !== 5 &&
+                    isCurrentPatientPhase &&
+                    isExerciseUnlockedForWeek(item, sType, rehabStatus.currentWeek);
+                  const playerIdx = rehabStatus.exercises.findIndex((e) => e.id === item.id);
+                  const isCompletedToday = isUnlockedNow && completedExerciseIds.includes(item.id);
 
                   return (
                     <div
@@ -1721,6 +1745,8 @@ export default function AxvyraApp() {
                       className={`rounded-[28px] border transition-all ${
                         isExpanded
                           ? 'bg-[#181A24] border-white/20 shadow-xl'
+                          : isCurrentPatientPhase && !isUnlockedNow
+                          ? 'bg-[#13151B] border-white/[0.05] opacity-85'
                           : 'bg-[#16181F] hover:bg-[#1A1C24] border-white/[0.08]'
                       } p-4 space-y-3`}
                     >
@@ -1730,9 +1756,17 @@ export default function AxvyraApp() {
                           <span className={`w-7 h-7 rounded-2xl flex items-center justify-center text-xs font-bold border shrink-0 mt-0.5 ${
                             isCompletedToday
                               ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-400'
+                              : isCurrentPatientPhase && !isUnlockedNow
+                              ? 'bg-amber-500/10 border-amber-500/20 text-amber-400'
                               : 'bg-white/[0.04] border-white/10 text-slate-300'
                           }`}>
-                            {isCompletedToday ? <Check className="w-3.5 h-3.5 stroke-[3]" /> : idx + 1}
+                            {isCompletedToday ? (
+                              <Check className="w-3.5 h-3.5 stroke-[3]" />
+                            ) : isCurrentPatientPhase && !isUnlockedNow ? (
+                              <Lock className="w-3.5 h-3.5" />
+                            ) : (
+                              idx + 1
+                            )}
                           </span>
                           <div className="min-w-0">
                             <h4 className="text-sm font-semibold text-white tracking-tight leading-snug">
@@ -1754,6 +1788,16 @@ export default function AxvyraApp() {
                         </div>
                       </div>
 
+                      {/* Timing / Unlock Week Badge */}
+                      {item.startTiming && (
+                        <div className="flex items-center gap-1.5 text-[10.5px] pl-1">
+                          <Clock className={`w-3 h-3 shrink-0 ${isCurrentPatientPhase && !isUnlockedNow ? 'text-amber-400' : 'text-emerald-400'}`} />
+                          <span className={isCurrentPatientPhase && !isUnlockedNow ? 'text-amber-300 font-medium' : 'text-slate-400 font-light'}>
+                            {item.startTiming}
+                          </span>
+                        </div>
+                      )}
+
                       {/* Single-line Target Goal */}
                       <div className="text-xs text-slate-300 font-light pl-1 flex items-start gap-1.5 leading-relaxed">
                         <span className="text-emerald-400 shrink-0">🎯</span>
@@ -1767,18 +1811,25 @@ export default function AxvyraApp() {
                           onClick={() => setExpandedExerciseId(isExpanded ? null : item.id)}
                           className="text-xs text-slate-400 hover:text-white font-light flex items-center gap-1 transition py-1"
                         >
-                          <span>{isExpanded ? 'Thu gọn kỹ thuật' : 'Xem kỹ thuật tập'}</span>
+                          <span>{isExpanded ? 'Thu gọn kỹ thuật' : 'Xem video & kỹ thuật'}</span>
                           {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                         </button>
 
                         {isCurrentPatientPhase && (
-                          <button
-                            onClick={() => handleStartTodaySession(undefined, idx)}
-                            className="py-1.5 px-3 rounded-full bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/20 text-xs font-medium flex items-center gap-1.5 transition active:scale-95"
-                          >
-                            <Play className="w-3 h-3 fill-current" />
-                            <span>{isCompletedToday ? 'Tập lại' : 'Tập bài này'}</span>
-                          </button>
+                          isUnlockedNow && playerIdx >= 0 ? (
+                            <button
+                              onClick={() => handleStartTodaySession(undefined, playerIdx)}
+                              className="py-1.5 px-3 rounded-full bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/20 text-xs font-medium flex items-center gap-1.5 transition active:scale-95"
+                            >
+                              <Play className="w-3 h-3 fill-current" />
+                              <span>{isCompletedToday ? 'Tập lại' : 'Tập bài này'}</span>
+                            </button>
+                          ) : (
+                            <span className="py-1 px-2.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-300 text-[10.5px] font-medium flex items-center gap-1">
+                              <Lock className="w-3 h-3" />
+                              <span>Mở từ Tuần {minWeekForEx}</span>
+                            </span>
+                          )
                         )}
                       </div>
 

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Play,
   Video,
@@ -33,7 +33,7 @@ export interface ExerciseGuideData {
 const EXERCISE_CLINICAL_DATA: Record<string, ExerciseGuideData> = {
   'ex-ankle-pumps': {
     youtubeId: 'hh_fsJOpFjQ',
-    sourceProvider: 'NHS University Hospitals Plymouth Physiotherapy',
+    sourceProvider: 'NHS University Hospitals Plymouth Physiotherapy (Hậu phẫu)',
     targetMuscles: ['Cơ bắp chuối (Gastrocnemius)', 'Cơ dép (Soleus)', 'Khớp cổ chân'],
     safeAngleLabel: 'Biên độ tự do 0°–45°',
     safeAngleDegrees: 45,
@@ -44,8 +44,8 @@ const EXERCISE_CLINICAL_DATA: Record<string, ExerciseGuideData> = {
     },
   },
   'ex-quad-sets': {
-    youtubeId: '5TUK4uT2nnw',
-    sourceProvider: 'TSAOG Orthopaedics & Spine',
+    youtubeId: 'IF5eDfb8afM',
+    sourceProvider: 'Baptist Health Orthopedics (Hậu phẫu tại giường)',
     targetMuscles: ['Cơ rộng trong (VMO)', 'Cơ tứ đầu đùi (Quadriceps)'],
     safeAngleLabel: 'Duỗi thẳng 0° tuyệt đối',
     safeAngleDegrees: 0,
@@ -56,8 +56,8 @@ const EXERCISE_CLINICAL_DATA: Record<string, ExerciseGuideData> = {
     },
   },
   'ex-heel-props': {
-    youtubeId: 'iYyZhcUNvI8',
-    sourceProvider: 'Athletes First Physio',
+    youtubeId: '7by9dxrQrg0',
+    sourceProvider: 'UPMC Sports Surgery Clinic (Post-Op Patient Video)',
     targetMuscles: ['Bao khớp sau', 'Mảnh ghép dây chằng ACL (Duỗi 0°)'],
     safeAngleLabel: 'Duỗi thẳng 0° (Trọng lực tự do)',
     safeAngleDegrees: 0,
@@ -68,8 +68,8 @@ const EXERCISE_CLINICAL_DATA: Record<string, ExerciseGuideData> = {
     },
   },
   'ex-heel-slides': {
-    youtubeId: 'cQYAHuPB91o',
-    sourceProvider: 'Penn State Health',
+    youtubeId: 'w64NWjMb0Zw',
+    sourceProvider: 'UPMC Sports Surgery Clinic (Post-Op Bed Demo)',
     targetMuscles: ['Cơ gân khoeo (Hamstrings)', 'Bao khớp gối'],
     safeAngleLabel: 'Khâu sụn: ≤ 90° | ACL: ≤ 110°',
     safeAngleDegrees: 90,
@@ -80,8 +80,8 @@ const EXERCISE_CLINICAL_DATA: Record<string, ExerciseGuideData> = {
     },
   },
   'ex-slr': {
-    youtubeId: 'U4L_6JEv9Jg',
-    sourceProvider: 'Baptist Health',
+    youtubeId: 'EjEbzd_7OnY',
+    sourceProvider: 'UPMC Sports Surgery Clinic (Post-Op Patient Video)',
     targetMuscles: ['Cơ thẳng đùi (Rectus Femoris)', 'Cơ thắt lưng chậu'],
     safeAngleLabel: 'Nâng 30°–45° • Khóa thẳng gối 0°',
     safeAngleDegrees: 35,
@@ -91,9 +91,21 @@ const EXERCISE_CLINICAL_DATA: Record<string, ExerciseGuideData> = {
       targetSensation: 'Mỏi bắp đùi trước và vùng bẹn, khớp gối được giữ thẳng tắp như chiếc thước kẻ.',
     },
   },
+  'ex-patellar-mobilization': {
+    youtubeId: 'W08a-Uhcu70',
+    sourceProvider: 'Prof. Etienne Cavaignac (Bác sĩ Phẫu thuật Khớp gối)',
+    targetMuscles: ['Xương bánh chè & Gân bánh chè', 'Bao khớp trước'],
+    safeAngleLabel: 'Chân duỗi thẳng 0° thả lỏng',
+    safeAngleDegrees: 0,
+    keyDoctorCues: {
+      correctForm: 'Thả lỏng hoàn toàn cơ đùi trước, nhẹ nhàng đẩy xương bánh chè lên-xuống và sang hai bên.',
+      commonMistake: 'Gồng cơ đùi làm xương bánh chè bị kẹt cứng, hoặc ấn vào vết khâu chưa lành.',
+      targetSensation: 'Xương bánh chè trượt nhẹ nhàng, không đau nhói.',
+    },
+  },
   'ex-seated-flexion': {
-    youtubeId: 'OpFov55bKZo',
-    sourceProvider: 'Michigan Medicine',
+    youtubeId: 'Ci_iEOLTLzI',
+    sourceProvider: 'MGHOrthopaedics (Massachusetts General Hospital)',
     targetMuscles: ['Biên độ gập gối thụ động (Passive ROM)'],
     safeAngleLabel: 'Thõng chân tự nhiên mép giường',
     safeAngleDegrees: 90,
@@ -103,59 +115,107 @@ const EXERCISE_CLINICAL_DATA: Record<string, ExerciseGuideData> = {
       targetSensation: 'Khớp gối trơn tru gập dần theo trọng lực, thư giãn hoàn toàn nhóm cơ đùi.',
     },
   },
-  'ex-calf-raises': {
-    youtubeId: 'k8ipHzKeAkQ',
-    sourceProvider: 'Children\'s Hospital Colorado',
-    targetMuscles: ['Cơ tam đầu cẳng chân (Bắp chuối & Gân gót Achilles)'],
-    safeAngleLabel: 'Tì đè theo tiến độ tuần mổ',
-    safeAngleDegrees: 30,
+  'ex-4way-slr': {
+    youtubeId: 'fyd1ca9cSGY',
+    sourceProvider: 'CU Anschutz Orthopedics (Phục hồi Hậu phẫu)',
+    targetMuscles: ['Cơ tứ đầu đùi', 'Cơ mông nhỡ (Dạng hông)', 'Cơ khép & duỗi hông'],
+    safeAngleLabel: 'Khóa thẳng gối 0° • Không tì lực xuống sàn',
+    safeAngleDegrees: 0,
     keyDoctorCues: {
-      correctForm: 'Hai tay vịn nhẹ mép bàn giữ thăng bằng. Nhón đều cả 2 gót chân lên cao nhất có thể, giữ 2-3s rồi hạ chậm.',
-      commonMistake: 'Dồn toàn bộ trọng lượng cơ thể sang chân lành, chân phẫu thuật nhón hờ.',
+      correctForm: 'Thực hiện đủ 4 hướng nằm giường (ngửa, nghiêng 2 bên, sấp), luôn khóa thẳng gối 0° ở cả 4 hướng.',
+      commonMistake: 'Để gối bị cong gập khi nâng hoặc xoay hông nghiêng ngả thân người.',
+      targetSensation: 'Mỏi đều đùi trước, hông ngoài và cơ mông mà hoàn toàn không đè nặng lên khớp gối.',
+    },
+  },
+  'ex-weight-shifts': {
+    youtubeId: 'JAFHREhEb4A',
+    sourceProvider: 'UPMC Sports Surgery Clinic (Post-Op Weight Transfer)',
+    targetMuscles: ['Cảm thụ lực bàn chân', 'Kiểm soát cơ đùi khi đứng'],
+    safeAngleLabel: 'Có điểm tựa vững / 2 nạng',
+    safeAngleDegrees: 10,
+    keyDoctorCues: {
+      correctForm: 'Đứng thẳng vịn bàn vững hoặc 2 nạng, nhẹ nhàng chuyển dần trọng lượng sang chân mổ theo ngưỡng êm ái.',
+      commonMistake: 'Khóa giật mạnh đầu gối ra sau hoặc không giữ điểm tựa tay an toàn.',
+      targetSensation: 'Bàn chân phẫu thuật cảm nhận lực tì tăng dần đều, không đau nhói khe khớp.',
+    },
+  },
+  'ex-toe-touch-gait': {
+    youtubeId: 'YNrlrSBOV0A',
+    sourceProvider: 'Gloucestershire Hospitals NHS Foundation Trust',
+    targetMuscles: ['Dáng đi 2 nạng an toàn (TTWB)', 'Bảo vệ sụn chêm'],
+    safeAngleLabel: 'Đeo nẹp thẳng 0° • Tì ≤ 10–20%',
+    safeAngleDegrees: 0,
+    keyDoctorCues: {
+      correctForm: 'Đưa 2 nạng lên trước, bước chân mổ chạm nhẹ mũi bàn chân xuống đất rồi chuyển chân lành qua.',
+      commonMistake: 'Dồn sức nặng cơ thể xuống chân mổ khi chưa được bác sĩ cho phép.',
+      targetSensation: 'Trọng lượng cơ thể dồn vào hai tay trên nạng, chân mổ chỉ chạm nhẹ định vị thăng bằng.',
+    },
+  },
+  'ex-stationary-bike': {
+    youtubeId: 'UDZ9jChAdnM',
+    sourceProvider: 'Prof. Etienne Cavaignac (ACL Rehab Phase 2)',
+    targetMuscles: ['Bôi trơn dịch khớp gối', 'Tuần hoàn cơ tứ đầu & gân khoeo'],
+    safeAngleLabel: 'Kháng lực bằng 0 • Yên xe cao',
+    safeAngleDegrees: 110,
+    keyDoctorCues: {
+      correctForm: 'Nâng yên xe cao, đặt mức nhẹ nhất. Đạp nửa vòng lắc nếu chưa đủ góc, sau đó đạp tròn vòng chậm rãi.',
+      commonMistake: 'Chỉnh yên xe quá thấp làm gối phải gập sâu quá mức gây sưng đau.',
+      targetSensation: 'Khớp gối chuyển động trơn tru, ấm dần và nhẹ nhàng.',
+    },
+  },
+  'ex-calf-raises': {
+    youtubeId: 'RczQMNB75zU',
+    sourceProvider: 'Tom Morgan Physio (Hậu phẫu Gối Giai đoạn 2)',
+    targetMuscles: ['Cơ tam đầu cẳng chân (Bắp chuối & Gân gót Achilles)'],
+    safeAngleLabel: 'Đứng bám điểm tựa • Từ Tuần 4–5+',
+    safeAngleDegrees: 15,
+    keyDoctorCues: {
+      correctForm: 'Hai tay vịn chắc mép bàn/ghế giữ thăng bằng. Nhón đều cả 2 gót chân chậm rãi lên rồi hạ từ từ.',
+      commonMistake: 'Tập quá sớm khi chưa bỏ nạng hoặc dồn lệch toàn bộ lực sang chân lành.',
       targetSensation: 'Bắp chuối hai bên siết chặt đều, cổ chân vững vàng.',
     },
   },
+  'ex-glute-bridge': {
+    youtubeId: 'CuDYvuEhJxM',
+    sourceProvider: 'Prof. Etienne Cavaignac (ACL Rehab Protocol)',
+    targetMuscles: ['Cơ mông lớn (Gluteus Maximus)', 'Chuỗi cơ sau'],
+    safeAngleLabel: 'Gối co ≤ 90° • Từ Tuần 4+ (ACL)',
+    safeAngleDegrees: 90,
+    keyDoctorCues: {
+      correctForm: 'Nằm co gối, ấn nhẹ gót chân xuống sàn nâng xương chậu lên tạo đường thẳng từ vai đến gối.',
+      commonMistake: 'Võng lưng dưới quá mức thay vì dùng cơ mông để nâng.',
+      targetSensation: 'Cơ mông siết chặt cứng ở đỉnh động tác trong 5 giây.',
+    },
+  },
   'ex-mini-squats': {
-    youtubeId: 'l3m0A6Bmgmc',
-    sourceProvider: 'Potomac Valley Orthopaedic Associates',
-    targetMuscles: ['Cơ đùi trước & Cơ mông (Co cơ bảo vệ ACL)'],
-    safeAngleLabel: 'Góc gập 30°–45° an toàn',
+    youtubeId: 'xhbpQ80JiUQ',
+    sourceProvider: 'Baptist Health Orthopedics (Wall Slides)',
+    targetMuscles: ['Cơ đùi trước & Cơ mông (Chuỗi đóng bảo vệ ACL)'],
+    safeAngleLabel: 'Góc gập 30°–45° • Sau khi bỏ nạng',
     safeAngleDegrees: 45,
     keyDoctorCues: {
       correctForm: 'Lưng tựa sát vào tường, hai chân rộng bằng vai, trượt lưng xuống từ từ đến góc gối 30°–45° rồi đẩy lên.',
-      commonMistake: 'Đầu gối vượt quá mũi chân hoặc hai đầu gối chụm vào nhau (Knee Valgus).',
-      targetSensation: 'Căng cơ đùi trước và cơ mông, khớp gối không có cảm giác cọ xát xương.',
-    },
-  },
-  'ex-glute-bridge': {
-    youtubeId: 'PhTDzR0TpZs',
-    sourceProvider: 'Hinge Health Clinical Team',
-    targetMuscles: ['Cơ mông lớn (Gluteus Maximus)', 'Chuỗi cơ sau'],
-    safeAngleLabel: 'Nâng hông thẳng hàng vai - gối',
-    safeAngleDegrees: 0,
-    keyDoctorCues: {
-      correctForm: 'Nằm co gối, ấn gót chân xuống sàn nâng xương chậu lên cao tạo thành đường thẳng từ vai đến gối.',
-      commonMistake: 'Võng lưng dưới quá mức thay vì dùng cơ mông để nâng.',
-      targetSensation: 'Cơ mông siết chặt cứng ở đỉnh động tác trong 3-5 giây.',
+      commonMistake: 'Tập khi còn đi nạng, hoặc để hai đầu gối chụm vào nhau (Knee Valgus).',
+      targetSensation: 'Căng cơ đùi trước và cơ mông, khớp gối ổn định không cọ xát.',
     },
   },
   'ex-single-leg-balance': {
-    youtubeId: '7SF7AYh2_Yw',
-    sourceProvider: 'Coury & Buehler Physical Therapy',
+    youtubeId: '4s-FOz95u5E',
+    sourceProvider: 'Baptist Health Orthopedics',
     targetMuscles: ['Cảm thụ bản thể khớp gối (Proprioception)', 'Ổn định cổ chân'],
-    safeAngleLabel: 'Gối chùng nhẹ 5°–10°',
+    safeAngleLabel: 'Gối chùng nhẹ 5°–10° • Tuần 7+',
     safeAngleDegrees: 10,
     keyDoctorCues: {
-      correctForm: 'Đứng trụ trên chân phẫu thuật, gối hơi chùng nhẹ, mắt nhìn thẳng vào 1 điểm cố định phía trước.',
+      correctForm: 'Đứng trụ trên chân phẫu thuật cạnh điểm tựa an toàn, gối hơi chùng nhẹ, mắt nhìn thẳng phía trước.',
       commonMistake: 'Khóa cứng khớp gối hoặc để hông bị lệch nghiêng sang một bên.',
       targetSensation: 'Cơ bắp quanh cổ chân và gối vi điều chỉnh liên tục để giữ cơ thể đứng vững.',
     },
   },
   'ex-step-ups': {
-    youtubeId: 'wfhXnLILqdk',
-    sourceProvider: 'Cornerstone Physiotherapy',
+    youtubeId: '-KyBcY3nYLk',
+    sourceProvider: '3DPT Knee Surgery Rehabilitation',
     targetMuscles: ['Cơ tứ đầu đùi & Cơ mông (Concentric Strength)'],
-    safeAngleLabel: 'Bục thấp 10–15cm an toàn',
+    safeAngleLabel: 'Bục thấp 10–15cm • Tuần 7–9+',
     safeAngleDegrees: 45,
     keyDoctorCues: {
       correctForm: 'Đặt toàn bộ bàn chân lên bục, ấn gót đẩy thẳng người lên. Kiểm soát đầu gối không bị sụp vào trong.',
@@ -166,7 +226,7 @@ const EXERCISE_CLINICAL_DATA: Record<string, ExerciseGuideData> = {
   'ex-straight-line-jogging': {
     youtubeId: 'ANdO3IDbEJI',
     sourceProvider: 'MickHughes. Physio (Knee Specialist)',
-    targetMuscles: ['Sức bền chi dưới & Hấp thụ xung lực (Phase 3+)'],
+    targetMuscles: ['Sức bền chi dưới & Hấp thụ xung lực (Phase 4)'],
     safeAngleLabel: 'Chạy đường thẳng phẳng, không đổi hướng',
     safeAngleDegrees: 60,
     keyDoctorCues: {
@@ -179,7 +239,7 @@ const EXERCISE_CLINICAL_DATA: Record<string, ExerciseGuideData> = {
     youtubeId: 'sc94HnnhU8g',
     sourceProvider: 'Fitness Pain Free (ACL Post-op)',
     targetMuscles: ['Phản xạ thần kinh cơ & Đổi hướng nhanh (Phase 4)'],
-    safeAngleLabel: 'Chỉ tập khi sức mạnh chân đạt > 85%',
+    safeAngleLabel: 'Chỉ tập khi sức mạnh chân đạt ≥ 85%',
     safeAngleDegrees: 90,
     keyDoctorCues: {
       correctForm: 'Nhón chân bước nhanh và chính xác vào từng ô thang dây, kiểm soát trục chi thẳng hàng.',
@@ -187,11 +247,47 @@ const EXERCISE_CLINICAL_DATA: Record<string, ExerciseGuideData> = {
       targetSensation: 'Chân di chuyển thanh thoát, phản xạ tiếp đất linh hoạt và tự tin.',
     },
   },
+  'ex-p5-agility-cutting': {
+    youtubeId: '29jelI7Dso4',
+    sourceProvider: 'The Basketball Doctors (ACL Reconstruction Rehab)',
+    targetMuscles: ['Phản xạ hãm phanh & Đổi hướng xoay trục', 'Ổn định động ACL'],
+    safeAngleLabel: 'Sức cơ ≥ 85–90% • Tháng 6–9+',
+    safeAngleDegrees: 45,
+    keyDoctorCues: {
+      correctForm: 'Hạ trọng tâm thấp, chùng gối 20°–30° khi phanh hãm và chuyển hướng, giữ trục gối thẳng hướng mũi chân.',
+      commonMistake: 'Để đầu gối đổ sụp vào trong (Dynamic Knee Valgus) khi xoay người.',
+      targetSensation: 'Lực hãm chắc chắn từ cơ mông và cơ đùi, khớp gối vững vàng không trượt.',
+    },
+  },
+  'ex-p5-single-leg-hop': {
+    youtubeId: 'lcEdGr-zRhE',
+    sourceProvider: 'Restore Physical Therapy (Return-to-Sport Test)',
+    targetMuscles: ['Hấp thụ xung lực 1 chân (Plyometrics)', 'Độ đối xứng LSI'],
+    safeAngleLabel: 'Chỉ số LSI ≥ 90% • Kiểm soát tiếp đất',
+    safeAngleDegrees: 45,
+    keyDoctorCues: {
+      correctForm: 'Bật nhảy tiến về trước và tiếp đất êm ái trên 1 chân với gối hơi gập, giữ thăng bằng 3–5 giây.',
+      commonMistake: 'Tiếp đất cứng khớp gối thẳng đơ gây chấn động mạnh vào dây chằng.',
+      targetSensation: 'Tiếp đất không tiếng động lớn, hông-gối-cổ chân hấp thụ lực nhịp nhàng.',
+    },
+  },
+  'ex-p5-sport-specific': {
+    youtubeId: 'ATknT4ZEwzs',
+    sourceProvider: 'The Basketball Doctors (Return to Sport)',
+    targetMuscles: ['Phản xạ thần kinh cơ toàn diện', 'Tâm lý thi đấu ACL-RSI'],
+    safeAngleLabel: 'Khi đã đạt bài test Return-to-Sport',
+    safeAngleDegrees: 90,
+    keyDoctorCues: {
+      correctForm: 'Bắt đầu với các bài kỹ thuật chuyên môn ở tốc độ 50–70% không va chạm, tăng dần cường độ theo tuần.',
+      commonMistake: 'Vào thi đấu đối kháng 100% khi chưa qua đánh giá của bác sĩ phẫu thuật.',
+      targetSensation: 'Tự tin xử lý bóng/bộ chân linh hoạt, không còn tâm lý e dè chân phẫu thuật.',
+    },
+  },
 };
 
 const DEFAULT_GUIDE_DATA: ExerciseGuideData = {
-  youtubeId: '5TUK4uT2nnw',
-  sourceProvider: 'Chuyên gia Phục hồi chức năng Khớp gối',
+  youtubeId: 'IF5eDfb8afM',
+  sourceProvider: 'Baptist Health Orthopedics (Chuyên gia Phục hồi Chức năng)',
   targetMuscles: ['Cơ tứ đầu đùi', 'Ổn định khớp gối'],
   safeAngleLabel: 'Biên độ theo giai đoạn phẫu thuật',
   safeAngleDegrees: 90,
@@ -215,6 +311,11 @@ export default function ExerciseVisualGuide({
 }: ExerciseVisualGuideProps) {
   const [tab, setTab] = useState<'video' | 'hud'>('video');
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
+
+  // Reset playing state when user moves to a different exercise
+  useEffect(() => {
+    setIsPlaying(false);
+  }, [exerciseId]);
 
   const guide = EXERCISE_CLINICAL_DATA[exerciseId] || DEFAULT_GUIDE_DATA;
   const isHold = activePhase === 'HOLD';

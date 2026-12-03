@@ -98,25 +98,29 @@ export default function RoadmapModal({
       },
       {
         id: 2,
-        shortLabel: 'Bỏ nạng',
-        title: 'Giai đoạn 2: Phục hồi biên độ vận động & Tập bỏ nạng',
+        shortLabel: isMeniscus ? 'Bảo vệ sụn' : 'Bỏ nạng',
+        title: isMeniscus
+          ? 'Giai đoạn 2: Bảo vệ sụn chêm & Khôi phục biên độ 90°'
+          : 'Giai đoạn 2: Phục hồi biên độ vận động & Tập bỏ nạng',
         weekRangeText: 'Tuần 3 – 6',
         startDay: 15,
         endDay: 42,
         durationText: '4 tuần tiếp theo',
-        focus: 'Mở rộng biên độ gập gối an toàn, tái lập dáng đi tự nhiên và chuyển đổi bỏ dần 2 nạng.',
+        focus: isMeniscus
+          ? 'Giữ giới hạn gập ≤ 90°, duy trì duỗi thẳng 0° và tăng cơ bằng các bài nâng chân không tì lực.'
+          : 'Mở rộng biên độ gập gối an toàn, tập chuyển trọng lượng ở tuần 3 và bỏ dần nạng ở tuần 4–6.',
         maxFlexion: isMeniscus ? 'Giữ ≤ 90° đến hết tuần 6' : 'Tăng dần lên 120° – 125°',
         weightBearing: isMeniscus
           ? 'Tuần 3-4: Đi 2 nạng không tì; Tuần 5-6: Chạm mũi chân nhẹ (Toe-touch)'
-          : 'Tăng dần trọng lực, bỏ dần 1 nạng rồi bỏ nạng hoàn toàn',
+          : 'Tuần 3: Tập chuyển trọng lượng có nạng; Tuần 4-6: Bỏ dần nạng khi đi chuẩn',
         braceRule: isMeniscus
           ? 'Khóa thẳng 0° khi đi lại; mở khóa 0°–90° khi ngồi tập'
           : 'Mở khóa nẹp 0°–90°; có thể bỏ nẹp sau tuần 4 nếu cơ đùi khỏe',
         criteria: [
           'Duy trì duỗi thẳng 0° bền vững mỗi sáng thức dậy',
           isMeniscus ? 'Gập gối đạt 90° trơn tru không căng tức mối khâu' : 'Gập gối đạt 120°+',
-          'Dáng đi tự nhiên hai chân cân đối không khập khiễng',
-          'Cơ tứ đầu đùi co siết rõ rệt khi đứng trụ',
+          isMeniscus ? 'Nâng chân thẳng 4 hướng chắc chắn chuẩn bị chịu lực Tuần 7' : 'Dáng đi tự nhiên hai chân cân đối không khập khiễng',
+          'Cơ tứ đầu đùi co siết rõ rệt khi nâng chân',
         ],
         redFlags: [
           'Tiếng kẹt "khục" cơ học ở khe khớp khi gập duỗi',
